@@ -74,3 +74,11 @@ footer{max-width:900px;margin:auto;padding:16px;color:var(--muted);font-size:.8r
 .themes .chip{padding:4px 12px;text-decoration:none}
 .themes .chip small{color:var(--muted);margin-left:4px}
 .section.edhrec{border-color:#5a4a80}
+#recent .chip{padding:0;gap:0}
+.chip-main{display:flex;align-items:center;gap:8px;background:none;border:0;color:inherit;font:inherit;padding:4px 8px 4px 4px;cursor:pointer}
+.chip-x{background:none;border:0;border-left:1px solid var(--line);color:var(--muted);font-size:1.1rem;padding:4px 10px;cursor:pointer;border-radius:0 999px 999px 0}
+.chip-x:hover{color:var(--text);background:var(--line)}
+.linklike.small{font-size:.8rem;margin-left:8px;font-weight:400}
+.lang-toggle{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-bottom:8px}
+.lang-toggle button{background:none;border:0;color:var(--muted);padding:4px 12px;font:inherit;font-size:.8rem;cursor:pointer}
+.lang-toggle button.on{background:var(--accent);color:#1b1622;font-weight:600}

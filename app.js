@@ -36,6 +36,7 @@ let timer, activeIdx = -1, results = [];
 input.addEventListener("input", () => {
   clearTimeout(timer);
   const q = input.value.trim();
+  if (!q && state.card) { clearCommander(false); return; }
   if (q.length < 2) { list.hidden = true; return; }
   timer = setTimeout(() => suggest(q), 300);
 });
@@ -59,11 +60,18 @@ async function suggest(q) {
     const d = await sf("/cards/search", { q: `is:commander name:"${q.replace(/"/g, "")}"`, order: "edhrec", unique: "cards" });
     results = d.data.slice(0, 12);
   } catch { results = []; }
+  if (!results.length) {
+    // Rückfall: deutscher Kartenname
+    try {
+      const d = await sf("/cards/search", { q: `is:commander lang:de name:"${q.replace(/"/g, "")}"`, order: "edhrec", unique: "cards" });
+      results = d.data.slice(0, 12);
+    } catch { /* nichts gefunden */ }
+  }
   activeIdx = -1;
   list.innerHTML = results.length ? "" : `<li class="empty">Kein Commander gefunden</li>`;
   for (const c of results) {
     const li = document.createElement("li");
-    li.innerHTML = `<img src="${artCrop(c)}" alt="" loading="lazy"><span><b>${esc(c.name)}</b><small>${esc(c.type_line)}</small></span>${pips(c.color_identity)}`;
+    li.innerHTML = `<img src="${artCrop(c)}" alt="" loading="lazy"><span><b>${esc(c.printed_name && c.lang !== "en" ? `${c.printed_name} (${c.name})` : c.name)}</b><small>${esc(c.type_line)}</small></span>${pips(c.color_identity)}`;
     li.onclick = () => pick(c);
     list.appendChild(li);
   }
@@ -76,8 +84,11 @@ async function fuzzy(name) {
   catch (e) { toast("Nicht gefunden: " + name); }
 }
 
-function pick(card) {
+async function pick(card) {
   list.hidden = true;
+  if (card.lang && card.lang !== "en") {
+    try { card = await sf("/cards/named", { exact: card.name }); } catch { /* deutsche Daten reichen */ }
+  }
   input.value = card.name;
   state.card = card;
   remember(card);
@@ -98,12 +109,25 @@ function renderRecent() {
   box.hidden = !recent.length || !!state.card;
   box.querySelector("div").innerHTML = "";
   for (const r of recent) {
-    const b = document.createElement("button");
+    const b = document.createElement("span");
     b.className = "chip";
-    b.innerHTML = `<img src="${r.art}" alt="">${esc(r.name)}`;
-    b.onclick = () => fuzzy(r.name);
+    b.innerHTML = `<button class="chip-main"><img src="${r.art}" alt="">${esc(r.name)}</button><button class="chip-x" title="Aus der Liste entfernen" aria-label="Entfernen">×</button>`;
+    b.querySelector(".chip-main").onclick = () => fuzzy(r.name);
+    b.querySelector(".chip-x").onclick = () => { saveRecent(recent.filter((x) => x.name !== r.name)); renderRecent(); };
     box.querySelector("div").appendChild(b);
   }
+}
+function saveRecent(r) { localStorage.setItem("recent", JSON.stringify(r)); }
+$("#clearRecent").onclick = () => { saveRecent([]); renderRecent(); };
+
+function clearCommander(focus = true) {
+  state.card = null;
+  countRun++;
+  $("#commander").hidden = true; $("#results").innerHTML = ""; $("#custom").hidden = true; $("#builder").hidden = true;
+  if (focus) { input.value = ""; input.focus(); }
+  list.hidden = true;
+  history.replaceState(null, "", location.pathname);
+  renderRecent();
 }
 
 // ---------- Aufbereitung des Commanders ----------
@@ -172,21 +196,28 @@ function scryfallUrl(q) {
 function render() {
   const card = state.card;
   $("#recent").hidden = true;
-  const img = card.image_uris?.normal || card.card_faces?.[0]?.image_uris?.normal;
   $("#commander").hidden = false;
   $("#commander").innerHTML = `
-    <img class="card-img" src="${img}" alt="${esc(card.name)}">
+    <img class="card-img" alt="${esc(card.name)}">
     <div class="cmd-info">
-      <h2>${esc(card.name)} ${pips(card.color_identity)}</h2>
-      <p class="type">${esc(card.type_line)}</p>
-      <p class="oracle">${esc(oracle(card)).replace(/\n/g, "<br>")}</p>
+      <div class="lang-toggle" hidden><button data-l="de" class="on">Deutsch</button><button data-l="en">English</button></div>
+      <h2><span class="cname"></span> ${pips(card.color_identity)}</h2>
+      <p class="type"></p>
+      <p class="oracle"></p>
       <p class="links">
         <a href="${card.scryfall_uri}" target="_blank" rel="noopener">Auf Scryfall</a> ·
         <a href="https://edhrec.com/commanders/${slug(card.name)}" target="_blank" rel="noopener">EDHREC</a> ·
+        <button class="linklike" id="moxfield" title="Kopiert den Commander-Namen und öffnet Moxfield">Neues Deck auf Moxfield ↗</button> ·
         <button class="linklike" id="clear">Anderen Commander wählen</button>
       </p>
     </div>`;
-  $("#clear").onclick = () => { state.card = null; $("#commander").hidden = true; $("#results").innerHTML = ""; $("#custom").hidden = true; $("#builder").hidden = true; input.value = ""; input.focus(); history.replaceState(null, "", location.pathname); renderRecent(); };
+  showFace(card, card);
+  loadGerman(card);
+  $("#clear").onclick = () => clearCommander();
+  $("#moxfield").onclick = async () => {
+    try { await navigator.clipboard.writeText(card.name); toast("Commander-Name kopiert – bei Moxfield ins Commander-Feld einfügen"); } catch { /* ohne Zwischenablage */ }
+    window.open("https://moxfield.com/", "_blank", "noopener");
+  };
 
   $("#custom").hidden = false;
   $("#customQ").value = fullQuery("");
@@ -218,6 +249,37 @@ function render() {
   }
   counts();
   window.scrollTo({ top: $("#commander").offsetTop - 10, behavior: "smooth" });
+}
+
+// Kartendarstellung: deutsch, wenn vorhanden, sonst englisch.
+function showFace(card, shown) {
+  const box = $("#commander");
+  const face = shown.card_faces?.[0];
+  box.querySelector(".card-img").src = shown.image_uris?.normal || face?.image_uris?.normal || "";
+  const de = shown.lang && shown.lang !== "en";
+  const name = de ? shown.printed_name || face?.printed_name || card.name : card.name;
+  const type = de ? shown.printed_type_line || face?.printed_type_line || card.type_line : card.type_line;
+  const text = de ? shown.printed_text ?? (shown.card_faces || []).map((f) => f.printed_text || "").join("\n") : oracle(card);
+  box.querySelector(".cname").textContent = name;
+  box.querySelector(".type").textContent = type + (de ? ` · englisch: ${card.name}` : "");
+  box.querySelector(".oracle").innerHTML = esc(text).replace(/\n/g, "<br>");
+}
+async function loadGerman(card) {
+  let de;
+  try {
+    const d = await sf("/cards/search", { q: `!"${card.name.split(" // ")[0].replace(/"/g, "")}" lang:de`, unique: "prints", order: "released", dir: "desc" });
+    de = d.data.find((c) => c.image_uris || c.card_faces?.[0]?.image_uris);
+  } catch { return; }
+  if (!de || state.card !== card) return;
+  const toggle = $("#commander .lang-toggle");
+  toggle.hidden = false;
+  const use = (l) => {
+    localStorage.setItem("cardLang", l);
+    toggle.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.l === l));
+    showFace(card, l === "de" ? de : card);
+  };
+  toggle.querySelectorAll("button").forEach((b) => (b.onclick = () => use(b.dataset.l)));
+  use(localStorage.getItem("cardLang") || "de");
 }
 
 const PARAM_NAMES = { pow: "Stärke", tou: "Widerstandskraft", mv: "Manawert", n: "Anzahl" };
