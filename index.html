@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Commander-Schmiede</title>
+<meta name="description" content="Passende Scryfall-Suchanfragen für deinen Commander">
+<meta name="theme-color" content="#1b1622">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1><img src="icons/icon.svg" alt="">Commander-Schmiede</h1>
+  <p>Wähle deinen Commander und öffne passende Scryfall-Suchen mit einem Klick.</p>
+</header>
+<main>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Commander suchen, z. B. Zilortha" autocomplete="off" autofocus>
+    <ul id="suggestions" hidden></ul>
+  </div>
+
+  <details class="options">
+    <summary>Filter &amp; Sortierung</summary>
+    <div class="opt-grid">
+      <label>Max. Preis (€) <input id="budget" type="number" min="0" step="0.5" placeholder="egal"></label>
+      <label>Sortierung
+        <select id="order">
+          <option value="edhrec">Beliebtheit (EDHREC)</option>
+          <option value="eur">Preis</option>
+          <option value="cmc">Manawert</option>
+          <option value="released">Neueste</option>
+          <option value="name">Name</option>
+        </select>
+      </label>
+      <label class="check"><input id="nogc" type="checkbox"> Game Changer ausschließen</label>
+      <label class="check"><input id="lang" type="checkbox"> Nur Karten mit deutscher Ausgabe</label>
+    </div>
+  </details>
+
+  <section id="recent" hidden><h3>Zuletzt verwendet</h3><div class="chips"></div></section>
+  <section id="commander" class="commander" hidden></section>
+
+  <section id="custom" class="custom" hidden>
+    <label for="customQ">Eigene Suche (Farbidentität ist schon eingetragen)</label>
+    <div class="row"><input id="customQ" spellcheck="false"><button id="customOpen" class="btn primary">Öffnen ↗</button></div>
+  </section>
+
+  <section id="results"></section>
+</main>
+<footer>
+  Kartendaten &amp; Bilder: <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>. Inoffizielles Fan-Projekt, nicht mit Wizards of the Coast verbunden.
+</footer>
+<div id="toast" hidden></div>
+</body>
+</html>

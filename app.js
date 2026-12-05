@@ -1,0 +1,278 @@
+import { STAPLES, SYNERGIES, keywordSection, tribalSection } from "./rules.js";
+
+const API = "https://api.scryfall.com";
+const $ = (s) => document.querySelector(s);
+const state = { card: null, creatureTypes: [], sections: [] };
+
+// ---------- Scryfall-Zugriff (mit Drosselung, ~8 Anfragen/s) ----------
+let last = 0;
+async function sf(path, params = {}) {
+  const wait = Math.max(0, last + 120 - Date.now());
+  last = Date.now() + wait;
+  if (wait) await new Promise((r) => setTimeout(r, wait));
+  const url = new URL(API + path);
+  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  const data = await res.json();
+  if (!res.ok) { const e = new Error(data.details || res.statusText); e.status = res.status; throw e; }
+  return data;
+}
+
+async function loadCreatureTypes() {
+  const cached = localStorage.getItem("creatureTypes");
+  if (cached) state.creatureTypes = JSON.parse(cached);
+  try {
+    const d = await sf("/catalog/creature-types");
+    state.creatureTypes = d.data;
+    localStorage.setItem("creatureTypes", JSON.stringify(d.data));
+  } catch { /* offline: Cache reicht */ }
+}
+
+// ---------- Commander-Suche ----------
+const input = $("#search");
+const list = $("#suggestions");
+let timer, activeIdx = -1, results = [];
+
+input.addEventListener("input", () => {
+  clearTimeout(timer);
+  const q = input.value.trim();
+  if (q.length < 2) { list.hidden = true; return; }
+  timer = setTimeout(() => suggest(q), 300);
+});
+input.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if (!results.length) return;
+    e.preventDefault();
+    activeIdx = (activeIdx + (e.key === "ArrowDown" ? 1 : -1) + results.length) % results.length;
+    [...list.children].forEach((li, i) => li.classList.toggle("active", i === activeIdx));
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    if (activeIdx >= 0 && results[activeIdx]) pick(results[activeIdx]);
+    else if (results[0]) pick(results[0]);
+    else fuzzy(input.value.trim());
+  } else if (e.key === "Escape") list.hidden = true;
+});
+document.addEventListener("click", (e) => { if (!e.target.closest(".search-wrap")) list.hidden = true; });
+
+async function suggest(q) {
+  try {
+    const d = await sf("/cards/search", { q: `is:commander name:"${q.replace(/"/g, "")}"`, order: "edhrec", unique: "cards" });
+    results = d.data.slice(0, 12);
+  } catch { results = []; }
+  activeIdx = -1;
+  list.innerHTML = results.length ? "" : `<li class="empty">Kein Commander gefunden</li>`;
+  for (const c of results) {
+    const li = document.createElement("li");
+    li.innerHTML = `<img src="${artCrop(c)}" alt="" loading="lazy"><span><b>${esc(c.name)}</b><small>${esc(c.type_line)}</small></span>${pips(c.color_identity)}`;
+    li.onclick = () => pick(c);
+    list.appendChild(li);
+  }
+  list.hidden = false;
+}
+
+async function fuzzy(name) {
+  if (!name) return;
+  try { pick(await sf("/cards/named", { fuzzy: name })); }
+  catch (e) { toast("Nicht gefunden: " + name); }
+}
+
+function pick(card) {
+  list.hidden = true;
+  input.value = card.name;
+  state.card = card;
+  remember(card);
+  render();
+  history.replaceState(null, "", "#" + encodeURIComponent(card.name));
+}
+
+// ---------- Zuletzt verwendet ----------
+function remember(card) {
+  const recent = JSON.parse(localStorage.getItem("recent") || "[]").filter((r) => r.name !== card.name);
+  recent.unshift({ name: card.name, art: artCrop(card) });
+  localStorage.setItem("recent", JSON.stringify(recent.slice(0, 8)));
+  renderRecent();
+}
+function renderRecent() {
+  const recent = JSON.parse(localStorage.getItem("recent") || "[]");
+  const box = $("#recent");
+  box.hidden = !recent.length || !!state.card;
+  box.querySelector("div").innerHTML = "";
+  for (const r of recent) {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.innerHTML = `<img src="${r.art}" alt="">${esc(r.name)}`;
+    b.onclick = () => fuzzy(r.name);
+    box.querySelector("div").appendChild(b);
+  }
+}
+
+// ---------- Aufbereitung des Commanders ----------
+function oracle(card) {
+  return card.oracle_text ?? (card.card_faces || []).map((f) => f.oracle_text || "").join("\n");
+}
+function ctxOf(card) {
+  const raw = oracle(card);
+  const full = card.name.split(" // ")[0];
+  const short = full.split(",")[0];
+  const text = raw.replaceAll(full, "CARDNAME").replaceAll(short, "CARDNAME").toLowerCase();
+  const face = card.card_faces?.[0] || card;
+  return { raw, text, pow: parseInt(face.power ?? card.power), tou: parseInt(face.toughness ?? card.toughness) };
+}
+function identity(card) {
+  const ci = card.color_identity || [];
+  return ci.length ? ci.join("").toLowerCase() : "c";
+}
+
+function buildSections(card) {
+  const ci = card.color_identity || [];
+  const ctx = ctxOf(card);
+  const filterQ = (qs) => qs.filter((q) => (!q.needs || ci.includes(q.needs)) && (!q.minColors || ci.length >= q.minColors));
+  const synergy = SYNERGIES.filter((s) => s.test(ctx)).map((s) => ({ ...s, queries: filterQ(s.queries), synergy: true }));
+  const extra = [keywordSection(card), tribalSection(card, state.creatureTypes, ctx.raw)].filter(Boolean).map((s) => ({ ...s, synergy: true }));
+  const staples = STAPLES.map((s) => ({ ...s, queries: filterQ(s.queries) })).filter((s) => s.queries.length);
+  return [...synergy, ...extra, ...staples];
+}
+
+// ---------- Optionen ----------
+function opts() {
+  return {
+    budget: parseFloat($("#budget").value) || 0,
+    noGC: $("#nogc").checked,
+    order: $("#order").value,
+    lang: $("#lang").checked,
+  };
+}
+["#budget", "#nogc", "#order", "#lang"].forEach((s) => $(s).addEventListener("change", () => { saveOpts(); if (state.card) render(); }));
+function saveOpts() { localStorage.setItem("opts", JSON.stringify(opts())); }
+function loadOpts() {
+  const o = JSON.parse(localStorage.getItem("opts") || "{}");
+  if (o.budget) $("#budget").value = o.budget;
+  $("#nogc").checked = !!o.noGC;
+  if (o.order) $("#order").value = o.order;
+  $("#lang").checked = !!o.lang;
+}
+
+function fullQuery(part) {
+  const card = state.card, o = opts();
+  const bits = [part, `id<=${identity(card)}`, "f:commander", `-!"${card.name.split(" // ")[0]}"`];
+  if (o.budget) bits.push(`eur<=${o.budget}`);
+  if (o.noGC) bits.push("-is:gamechanger");
+  if (o.lang) bits.push("lang:de");
+  return bits.join(" ");
+}
+function scryfallUrl(q) {
+  const o = opts();
+  const p = new URLSearchParams({ q, order: o.order, unique: "cards", as: "grid" });
+  if (o.order === "usd" || o.order === "eur") p.set("dir", "asc");
+  return "https://scryfall.com/search?" + p;
+}
+
+// ---------- Darstellung ----------
+function render() {
+  const card = state.card;
+  $("#recent").hidden = true;
+  const img = card.image_uris?.normal || card.card_faces?.[0]?.image_uris?.normal;
+  $("#commander").hidden = false;
+  $("#commander").innerHTML = `
+    <img class="card-img" src="${img}" alt="${esc(card.name)}">
+    <div class="cmd-info">
+      <h2>${esc(card.name)} ${pips(card.color_identity)}</h2>
+      <p class="type">${esc(card.type_line)}</p>
+      <p class="oracle">${esc(oracle(card)).replace(/\n/g, "<br>")}</p>
+      <p class="links">
+        <a href="${card.scryfall_uri}" target="_blank" rel="noopener">Auf Scryfall</a> ·
+        <a href="https://edhrec.com/commanders/${slug(card.name)}" target="_blank" rel="noopener">EDHREC</a> ·
+        <button class="linklike" id="clear">Anderen Commander wählen</button>
+      </p>
+    </div>`;
+  $("#clear").onclick = () => { state.card = null; $("#commander").hidden = true; $("#results").innerHTML = ""; $("#custom").hidden = true; input.value = ""; input.focus(); history.replaceState(null, "", location.pathname); renderRecent(); };
+
+  $("#custom").hidden = false;
+  $("#customQ").value = fullQuery("");
+  state.sections = buildSections(card);
+
+  const out = $("#results");
+  out.innerHTML = "";
+  const syn = state.sections.filter((s) => s.synergy);
+  if (!syn.length) out.insertAdjacentHTML("beforeend", `<p class="hint">Keine besonderen Synergien im Kartentext erkannt. Hier sind die Grundbausteine für jedes Deck.</p>`);
+  let headed = { syn: false, staple: false };
+  for (const s of state.sections) {
+    if (s.synergy && !headed.syn) { out.insertAdjacentHTML("beforeend", `<h3 class="group">Synergien mit ${esc(card.name.split(",")[0])}</h3>`); headed.syn = true; }
+    if (!s.synergy && !headed.staple) { out.insertAdjacentHTML("beforeend", `<h3 class="group">Grundbausteine</h3>`); headed.staple = true; }
+    const sec = document.createElement("details");
+    sec.className = "section";
+    sec.open = true;
+    sec.innerHTML = `<summary><span class="icon">${s.icon}</span>${esc(s.title)}${s.reason ? `<small>${esc(s.reason)}</small>` : ""}</summary><div class="queries"></div>`;
+    const box = sec.querySelector(".queries");
+    for (const q of s.queries) box.appendChild(queryRow(q.label, fullQuery(q.q)));
+    out.appendChild(sec);
+  }
+  counts();
+  window.scrollTo({ top: $("#commander").offsetTop - 10, behavior: "smooth" });
+}
+
+function queryRow(label, q) {
+  const row = document.createElement("div");
+  row.className = "query";
+  row.innerHTML = `
+    <div class="q-head"><span class="label">${esc(label)}</span><span class="count" title="Treffer auf Scryfall">…</span></div>
+    <code contenteditable="true" spellcheck="false">${esc(q)}</code>
+    <div class="q-actions">
+      <a class="btn primary" target="_blank" rel="noopener">In Scryfall öffnen ↗</a>
+      <button class="btn copy">Kopieren</button>
+    </div>`;
+  const code = row.querySelector("code"), a = row.querySelector("a");
+  const sync = () => (a.href = scryfallUrl(code.textContent.trim()));
+  sync();
+  code.addEventListener("input", sync);
+  code.addEventListener("blur", () => countOne(row));
+  row.querySelector(".copy").onclick = async () => { await navigator.clipboard.writeText(code.textContent.trim()); toast("Kopiert"); };
+  return row;
+}
+
+// Trefferzahlen nacheinander laden (prüft dabei auch die Syntax).
+let countRun = 0;
+async function counts() {
+  const run = ++countRun;
+  for (const row of document.querySelectorAll(".query")) {
+    if (run !== countRun) return;
+    await countOne(row);
+  }
+}
+async function countOne(row) {
+  const el = row.querySelector(".count"), q = row.querySelector("code").textContent.trim();
+  el.className = "count"; el.textContent = "…";
+  try {
+    const d = await sf("/cards/search", { q, unique: "cards" });
+    el.textContent = d.total_cards.toLocaleString("de-DE") + " Karten";
+    if (d.warnings?.length) { el.classList.add("warn"); el.title = d.warnings.join("\n"); }
+  } catch (e) {
+    if (e.status === 404) { el.textContent = "0 Karten"; el.classList.add("zero"); }
+    else { el.textContent = "⚠ Fehler"; el.classList.add("warn"); el.title = e.message; }
+  }
+}
+
+$("#customOpen").onclick = () => window.open(scryfallUrl($("#customQ").value.trim()), "_blank", "noopener");
+$("#customQ").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#customOpen").click(); });
+
+// ---------- Hilfen ----------
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function artCrop(c) { return c.image_uris?.art_crop || c.card_faces?.[0]?.image_uris?.art_crop || ""; }
+function slug(n) { return n.split(" // ")[0].toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+function pips(ci = []) {
+  const list = ci.length ? ci : ["C"];
+  return `<span class="pips">${list.map((c) => `<img src="https://svgs.scryfall.io/card-symbols/${c}.svg" alt="${c}">`).join("")}</span>`;
+}
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 1800);
+}
+
+// ---------- Start ----------
+loadOpts();
+renderRecent();
+loadCreatureTypes().then(() => {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h) fuzzy(h);
+});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
