@@ -477,6 +477,21 @@ function toast(msg) {
   clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 1800);
 }
 
+// ---------- Installation ----------
+let installEvt = null;
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+if (standalone) $("#howtoBtn").hidden = true;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; $("#installBtn").hidden = false; });
+$("#installBtn").onclick = async () => {
+  if (!installEvt) return $("#howto").showModal();
+  installEvt.prompt();
+  await installEvt.userChoice;
+  installEvt = null; $("#installBtn").hidden = true;
+};
+window.addEventListener("appinstalled", () => { $("#installBtn").hidden = true; toast("App installiert"); });
+$("#howtoBtn").onclick = () => $("#howto").showModal();
+$("#howto").addEventListener("click", (e) => { if (e.target.id === "howto") e.target.close(); });
+
 // ---------- Start ----------
 loadOpts();
 renderBuilder();

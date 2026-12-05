@@ -83,3 +83,13 @@ footer{max-width:900px;margin:auto;padding:16px;color:var(--muted);font-size:.8r
 .lang-toggle button{background:none;border:0;color:var(--muted);padding:4px 12px;font:inherit;font-size:.8rem;cursor:pointer}
 .lang-toggle button.on{background:var(--accent);color:#1b1622;font-weight:600}
 .count.warn[onclick],.count.warn{cursor:pointer}
+.install-btn{margin-top:10px;margin-right:12px}
+.install-link{margin-top:8px;font-size:.9rem}
+#howto{max-width:620px;width:calc(100% - 24px);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:18px 22px}
+#howto::backdrop{background:#000a}
+#howto h2{margin-top:0}
+#howto details{background:var(--bg);border-radius:10px;padding:8px 12px;margin:8px 0}
+#howto summary{cursor:pointer;font-weight:600}
+#howto ol,#howto ul{padding-left:22px}
+#howto li{margin:4px 0}
+#howto form{text-align:right;margin-top:12px}

@@ -16,7 +16,61 @@
 <header>
   <h1><img src="icons/icon.svg" alt="">Commander-Schmiede</h1>
   <p>Wähle deinen Commander und öffne passende Scryfall-Suchen mit einem Klick.</p>
+  <button id="installBtn" class="btn primary install-btn" hidden>📲 Jetzt als App installieren</button>
+  <button id="howtoBtn" class="linklike install-link">📲 So installierst du die App</button>
 </header>
+<dialog id="howto">
+  <h2>Als App installieren</h2>
+  <p>Die Commander-Schmiede läuft im Browser, lässt sich aber wie eine normale App installieren: eigenes Symbol, eigenes Fenster, ohne Adressleiste. Kostenlos, ohne Store und ohne Konto.</p>
+  <details open>
+    <summary>🪟 Windows: Microsoft Edge</summary>
+    <ol>
+      <li>Diese Seite in Edge öffnen.</li>
+      <li>Oben rechts auf <b>⋯</b> (Einstellungen und mehr) klicken.</li>
+      <li><b>Apps</b> → <b>Diese Website als App installieren</b> wählen.</li>
+      <li>Mit <b>Installieren</b> bestätigen. Die App erscheint im Startmenü und kann an die Taskleiste angeheftet werden.</li>
+    </ol>
+    <p class="hint">Alternativ erscheint in der Adressleiste rechts ein kleines App-Symbol, ein Klick darauf installiert ebenfalls.</p>
+  </details>
+  <details>
+    <summary>🪟 Windows: Google Chrome</summary>
+    <ol>
+      <li>Diese Seite in Chrome öffnen.</li>
+      <li>In der Adressleiste rechts auf das Symbol <b>Installieren</b> (Bildschirm mit Pfeil) klicken, oder <b>⋮</b> → <b>Streamen, speichern und teilen</b> → <b>Seite als App installieren</b>.</li>
+      <li>Mit <b>Installieren</b> bestätigen. Die App erscheint im Startmenü und auf Wunsch auf dem Desktop.</li>
+    </ol>
+  </details>
+  <details>
+    <summary>🤖 Android: Google Chrome</summary>
+    <ol>
+      <li>Diese Seite in Chrome öffnen.</li>
+      <li>Oben rechts auf <b>⋮</b> tippen.</li>
+      <li><b>App installieren</b> bzw. <b>Zum Startbildschirm hinzufügen</b> → <b>Installieren</b> wählen.</li>
+      <li>Das Symbol „Cmdr-Schmiede“ liegt danach auf dem Startbildschirm bzw. in der App-Übersicht.</li>
+    </ol>
+  </details>
+  <details>
+    <summary>🤖 Android: Samsung Internet</summary>
+    <ol>
+      <li>Diese Seite öffnen und unten auf <b>☰</b> tippen.</li>
+      <li><b>Seite hinzufügen zu</b> → <b>Startbildschirm</b> wählen.</li>
+    </ol>
+  </details>
+  <details>
+    <summary>🍎 iPhone / iPad (Safari)</summary>
+    <ol>
+      <li>Diese Seite in Safari öffnen und auf <b>Teilen</b> (Quadrat mit Pfeil) tippen.</li>
+      <li><b>Zum Home-Bildschirm</b> wählen und mit <b>Hinzufügen</b> bestätigen.</li>
+    </ol>
+  </details>
+  <h3>Gut zu wissen</h3>
+  <ul>
+    <li><b>Updates</b> kommen automatisch: Neue Versionen lädt die App beim nächsten Start (notfalls einmal neu öffnen).</li>
+    <li><b>Deinstallieren:</b> Windows wie jede App über Einstellungen → Apps (oder in der App ⋯ → Deinstallieren); Android Symbol lange drücken → Deinstallieren.</li>
+    <li>Für Suchen und Kartendaten braucht die App eine Internetverbindung.</li>
+  </ul>
+  <form method="dialog"><button class="btn primary">Schließen</button></form>
+</dialog>
 <main>
   <div class="search-wrap">
     <input id="search" type="search" placeholder="Commander suchen, z. B. Zilortha" autocomplete="off" autofocus>
