@@ -1,6 +1,15 @@
 {
-  "build": 14,
+  "build": 15,
   "changes": [
+    {
+      "build": 15,
+      "date": "05.12.2026",
+      "notes": [
+        "Startseite zeigt Beispiel-Commander zum Antippen",
+        "Aktualisieren als kleiner Link in der Fußzeile (Erklärung per ⓘ)",
+        "Fußzeile kompakter, bricht auf dem Smartphone sauber um"
+      ]
+    },
     {
       "build": 14,
       "date": "05.12.2026",

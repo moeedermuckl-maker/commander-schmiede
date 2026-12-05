@@ -1,4 +1,4 @@
-import { STAPLES, SYNERGIES, keywordSection, tribalSection, specificSections, BUILDER_FIELDS } from "./rules.js?v=14";
+import { STAPLES, SYNERGIES, keywordSection, tribalSection, specificSections, BUILDER_FIELDS } from "./rules.js?v=15";
 
 const API = "https://api.scryfall.com";
 const $ = (s) => document.querySelector(s);
@@ -137,6 +137,7 @@ function renderRecent() {
   const recent = JSON.parse(localStorage.getItem("recent") || "[]");
   const box = $("#recent");
   box.hidden = !recent.length || !!state.card;
+  renderExamples(recent);
   box.querySelector("div").innerHTML = "";
   for (const r of recent) {
     const b = document.createElement("span");
@@ -145,6 +146,23 @@ function renderRecent() {
     b.querySelector(".chip-main").onclick = () => fuzzy(r.name);
     b.querySelector(".chip-x").onclick = () => { saveRecent(recent.filter((x) => x.name !== r.name)); renderRecent(); };
     box.querySelector("div").appendChild(b);
+  }
+}
+// Beispiel-Commander für den leeren Startbildschirm (ohne bereits verwendete).
+const EXAMPLES = ["Zilortha, Strength Incarnate", "Halana and Alena, Partners", "Atraxa, Praetors' Voice", "Edgar Markov", "Krenko, Mob Boss", "The Ur-Dragon", "Muldrotha, the Gravetide", "Prosper, Tome-Bound", "Tergrid, God of Fright", "Kaalia of the Vast"];
+function renderExamples(recent) {
+  const box = $("#examples"), used = new Set(recent.map((r) => r.name));
+  const list = EXAMPLES.filter((n) => !used.has(n)).slice(0, recent.length ? 4 : 8);
+  box.hidden = !!state.card || !list.length;
+  const div = box.querySelector("div");
+  div.innerHTML = "";
+  for (const n of list) {
+    const b = document.createElement("button");
+    b.className = "chip example";
+    b.textContent = n.split(",")[0];
+    b.title = n;
+    b.onclick = () => fuzzy(n);
+    div.appendChild(b);
   }
 }
 function saveRecent(r) { localStorage.setItem("recent", JSON.stringify(r)); }
@@ -226,6 +244,7 @@ function scryfallUrl(q) {
 function render() {
   const card = state.card;
   $("#recent").hidden = true;
+  $("#examples").hidden = true;
   $("#commander").hidden = false;
   $("#commander").innerHTML = `
     <img class="card-img" alt="${esc(card.name)}">
@@ -591,7 +610,7 @@ loadCreatureTypes().then(() => {
 });
 // ---------- Aktualisieren ----------
 // Bei jeder neuen Version: APP_BUILD hier UND "build" in version.json erhöhen.
-const APP_BUILD = 14;
+const APP_BUILD = 15;
 
 async function hardRefresh() {
   toast("Aktualisiere …");
@@ -606,6 +625,7 @@ async function hardRefresh() {
   location.replace(location.pathname + "?v=" + Date.now() + location.hash);
 }
 $("#refreshBtn").onclick = hardRefresh;
+$("#refreshInfo").onclick = () => ($("#refreshHint").hidden = !$("#refreshHint").hidden);
 $("#updateNow").onclick = hardRefresh;
 if (location.search.includes("v=")) history.replaceState(null, "", location.pathname + location.hash);
 

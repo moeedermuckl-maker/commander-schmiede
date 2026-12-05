@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=14">
-<script type="module" src="app.js?v=14"></script>
+<link rel="stylesheet" href="style.css?v=15">
+<script type="module" src="app.js?v=15"></script>
 </head>
 <body>
 <header>
@@ -95,6 +95,7 @@
     </div>
   </details>
 
+  <section id="examples" hidden><h3>Ideen zum Ausprobieren</h3><div class="chips"></div></section>
   <section id="recent" hidden><h3>Zuletzt verwendet <button id="clearRecent" class="linklike small">Alle löschen</button></h3><div class="chips"></div></section>
   <section id="commander" class="commander" hidden></section>
 
@@ -113,12 +114,10 @@
   <section id="results"></section>
 </main>
 <footer>
-  <div class="update-box">
-    <button id="refreshBtn" class="btn">🔄 App aktualisieren (Cache leeren)</button>
-    <span class="hint">Die App aktualisiert sich normalerweise selbst. Falls trotzdem etwas alt aussieht oder nicht funktioniert: Dieser Button leert den App-Speicher und lädt die neueste Version. „Zuletzt verwendet“ und deine Filter bleiben erhalten.</span>
-  </div>
-  <p class="foot-line"><a href="#" data-open-brackets>Bracket-System erklärt</a> · <a href="https://magic.wizards.com/en/banned-restricted-list" target="_blank" rel="noopener">Offizielle Banliste</a> · Combos: <a href="https://commanderspellbook.com" target="_blank" rel="noopener">Commander Spellbook</a></p>
-  <p class="foot-line">Kartendaten &amp; Bilder: <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a> · Statistiken: <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a></p>
+  <p class="foot-line foot-update"><button id="refreshBtn" class="linklike">🔄 App aktualisieren</button> <button id="refreshInfo" class="linklike info" aria-label="Was macht das?">ⓘ</button></p>
+  <p id="refreshHint" class="hint foot-hint" hidden>Die App aktualisiert sich normalerweise selbst. Falls trotzdem etwas alt aussieht oder nicht funktioniert, leert dieser Link den App-Speicher und lädt die neueste Version. „Zuletzt verwendet“ und deine Filter bleiben erhalten.</p>
+  <p class="foot-line"><span class="nw"><a href="#" data-open-brackets>Bracket-System erklärt</a></span> · <span class="nw"><a href="https://magic.wizards.com/en/banned-restricted-list" target="_blank" rel="noopener">Offizielle Banliste</a></span> · <span class="nw">Combos: <a href="https://commanderspellbook.com" target="_blank" rel="noopener">Commander Spellbook</a></span></p>
+  <p class="foot-line"><span class="nw">Kartendaten &amp; Bilder: <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a></span> · <span class="nw">Statistiken: <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a></span></p>
   <p class="foot-line credits">Inoffizielles Fan-Projekt, nicht mit Wizards of the Coast verbunden.</p>
 </footer>
 <dialog id="brackets" class="info-dialog">

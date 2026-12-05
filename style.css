@@ -96,8 +96,6 @@ footer{max-width:900px;margin:auto;padding:16px;color:var(--muted);font-size:.8r
 #howto ol,#howto ul{padding-left:22px}
 #howto li{margin:4px 0}
 #howto form{text-align:right;margin-top:12px}
-.update-box{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
-.update-box .hint{display:block;max-width:560px;line-height:1.5}
 footer{margin-top:24px}
 #updateBanner{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:20;background:var(--panel2);border:1px solid var(--accent);border-radius:12px;padding:8px 10px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px #0009}
 #updateBanner[hidden]{display:none}
@@ -132,3 +130,10 @@ b.danger{color:#ff8a7a}
 .bracket-table td.no{color:#ff8a7a}.bracket-table td.mid{color:var(--warn)}.bracket-table td.yes{color:var(--ok)}
 .foot-line{margin:0 0 6px}
 .credits{opacity:.85}
+footer{font-size:.75rem}
+.foot-line{margin:0 0 4px}
+.foot-update{margin-bottom:8px}
+.foot-hint{margin:0 0 10px;max-width:560px}
+.nw{white-space:nowrap}
+#examples h3{font-size:.95rem;color:var(--muted);margin:16px 0 8px}
+.chip.example{padding:6px 14px;font-size:.9rem}
