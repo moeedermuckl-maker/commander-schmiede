@@ -1,6 +1,13 @@
 {
-  "build": 13,
+  "build": 14,
   "changes": [
+    {
+      "build": 14,
+      "date": "05.12.2026",
+      "notes": [
+        "Fußzeile in drei Zeilen gegliedert"
+      ]
+    },
     {
       "build": 13,
       "date": "05.12.2026",
