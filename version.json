@@ -1,0 +1,12 @@
+{
+  "build": 9,
+  "changes": [
+    { "build": 9, "date": "05.12.2026", "notes": ["Automatische Updates: Die App prüft beim Öffnen auf neue Versionen, aktualisiert sich selbst und zeigt hier, was neu ist"] },
+    { "build": 8, "date": "05.12.2026", "notes": ["Button „App aktualisieren (Cache leeren)“ unten in der App"] },
+    { "build": 7, "date": "05.12.2026", "notes": ["Farbsymbole in den Suchvorschlägen nicht mehr abgeschnitten", "Deutsche Typzeile bei Suche mit deutschem Namen"] },
+    { "build": 6, "date": "05.12.2026", "notes": ["Anleitung zur Installation als App (Windows, Android, iPhone)"] },
+    { "build": 5, "date": "05.12.2026", "notes": ["Trefferzahlen laden zuverlässiger (kein „Fehler“ mehr durch zu viele Anfragen)"] },
+    { "build": 4, "date": "05.12.2026", "notes": ["Commander immer mit Standard-Artwork"] },
+    { "build": 3, "date": "05.12.2026", "notes": ["Deutsche Kartenansicht", "Moxfield-Link", "„Zuletzt verwendet“ löschbar"] }
+  ]
+}

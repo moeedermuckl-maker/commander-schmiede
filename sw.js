@@ -1,5 +1,5 @@
 // App-Shell offline verfügbar machen. Scryfall-Daten kommen immer frisch aus dem Netz.
-const CACHE = "schmiede-v8";
+const CACHE = "schmiede-v9";
 const SHELL = ["./", "index.html", "style.css", "app.js", "rules.js", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
@@ -8,10 +8,11 @@ self.addEventListener("activate", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (url.origin !== location.origin || e.request.method !== "GET") return;
+  if (url.origin !== location.origin || e.request.method !== "GET" || url.pathname.endsWith("version.json")) return;
   // Netz zuerst, damit Updates sofort ankommen; Cache als Rückfall.
   e.respondWith(
-    fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; })
+    // no-cache: immer beim Server nachfragen (ETag), damit Updates sofort ankommen
+    fetch(e.request.url, { cache: "no-cache" }).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; })
       .catch(() => caches.match(e.request).then((r) => r || caches.match("index.html")))
   );
 });

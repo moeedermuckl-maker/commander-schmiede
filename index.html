@@ -115,10 +115,15 @@
 <footer>
   <div class="update-box">
     <button id="refreshBtn" class="btn">🔄 App aktualisieren (Cache leeren)</button>
-    <span class="hint">Lädt die neueste Version und leert den App-Speicher. Nutze das, wenn nach einem Update etwas alt aussieht oder nicht funktioniert. „Zuletzt verwendet“ und deine Filter bleiben erhalten.</span>
+    <span class="hint">Die App aktualisiert sich normalerweise selbst. Falls trotzdem etwas alt aussieht oder nicht funktioniert: Dieser Button leert den App-Speicher und lädt die neueste Version. „Zuletzt verwendet“ und deine Filter bleiben erhalten.</span>
   </div>
   Kartendaten &amp; Bilder: <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>. Inoffizielles Fan-Projekt, nicht mit Wizards of the Coast verbunden.
 </footer>
+<dialog id="changelog">
+  <h2>✨ Was ist neu</h2>
+  <ul id="changelogList"></ul>
+  <form method="dialog"><button class="btn primary">Alles klar</button></form>
+</dialog>
 <div id="updateBanner" hidden>Eine neue Version ist da. <button id="updateNow" class="btn primary">Jetzt aktualisieren</button></div>
 <div id="toast" hidden></div>
 </body>

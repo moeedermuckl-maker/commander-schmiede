@@ -11,3 +11,9 @@ Web-App (PWA) für Windows und Android: Commander auswählen, passende Scryfall-
 Die Regeln für die Suchanfragen stehen in `rules.js`.
 
 Kartendaten und Bilder stammen von [Scryfall](https://scryfall.com). Inoffizielles Fan-Projekt, nicht mit Wizards of the Coast verbunden.
+
+## Neue Version veröffentlichen
+
+1. `APP_BUILD` in `app.js` und `build` in `version.json` um 1 erhöhen.
+2. In `version.json` oben unter `changes` einen Eintrag mit Datum und Stichpunkten ergänzen (erscheint in der App als „Was ist neu“).
+3. Cache-Namen in `sw.js` (`schmiede-vN`) erhöhen.

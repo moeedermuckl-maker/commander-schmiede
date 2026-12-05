@@ -502,6 +502,9 @@ loadCreatureTypes().then(() => {
   if (h) fuzzy(h);
 });
 // ---------- Aktualisieren ----------
+// Bei jeder neuen Version: APP_BUILD hier UND "build" in version.json erhöhen.
+const APP_BUILD = 9;
+
 async function hardRefresh() {
   toast("Aktualisiere …");
   try {
@@ -509,11 +512,37 @@ async function hardRefresh() {
     if ("serviceWorker" in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
   } catch { /* trotzdem neu laden */ }
   localStorage.removeItem("creatureTypes");   // wird neu geladen; Verlauf & Filter bleiben
+  // Browser-Cache der App-Dateien gezielt erneuern
+  await Promise.all(["./", "index.html", "app.js", "rules.js", "style.css", "manifest.webmanifest"]
+    .map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
   location.replace(location.pathname + "?v=" + Date.now() + location.hash);
 }
 $("#refreshBtn").onclick = hardRefresh;
 $("#updateNow").onclick = hardRefresh;
 if (location.search.includes("v=")) history.replaceState(null, "", location.pathname + location.hash);
+
+// Prüft version.json (immer frisch vom Server). Gibt es eine neuere Version,
+// wird automatisch der Cache geleert und neu geladen; danach erscheint „Was ist neu“.
+async function checkForUpdate() {
+  let info;
+  try { info = await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json(); } catch { return; }
+  if (info.build > APP_BUILD) {
+    // Schutz vor Endlosschleife, falls der Server noch die alte Datei ausliefert
+    if (sessionStorage.getItem("autoUpdateTried") === String(info.build)) { $("#updateBanner").hidden = false; return; }
+    sessionStorage.setItem("autoUpdateTried", String(info.build));
+    return hardRefresh();
+  }
+  const seen = parseInt(localStorage.getItem("seenBuild") || "0");
+  localStorage.setItem("seenBuild", String(APP_BUILD));
+  if (!seen) return;                       // erster Besuch: kein Update-Log
+  const news = (info.changes || []).filter((c) => c.build > seen && c.build <= APP_BUILD);
+  if (!news.length) return;
+  $("#changelogList").innerHTML = news.map((c) => `<li><b>${esc(c.date)}</b><ul>${c.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></li>`).join("");
+  $("#changelog").showModal();
+}
+checkForUpdate();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
+setInterval(checkForUpdate, 30 * 60 * 1000);
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").then((reg) => {
