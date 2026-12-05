@@ -1,4 +1,4 @@
-import { STAPLES, SYNERGIES, keywordSection, tribalSection, specificSections, BUILDER_FIELDS } from "./rules.js?v=16";
+import { STAPLES, SYNERGIES, keywordSection, tribalSection, specificSections, BUILDER_FIELDS } from "./rules.js?v=17";
 
 const API = "https://api.scryfall.com";
 const $ = (s) => document.querySelector(s);
@@ -290,7 +290,7 @@ function render() {
     }
     const sec = document.createElement("details");
     sec.className = "section";
-    sec.open = true;
+    sec.open = false;
     sec.innerHTML = `<summary><span class="icon">${s.icon}</span>${esc(s.title)}${s.reason ? `<small>${esc(s.reason)}</small>` : ""}</summary><div class="queries"></div>`;
     const box = sec.querySelector(".queries");
     for (const q of s.queries) box.appendChild(queryRow(q.label, q.q));
@@ -354,12 +354,13 @@ const PARAM_RE = /\{\{(\w+):(\d+)\}\}/g;
 
 // Zeile für eine Anfrage. template darf {{name:standard}}-Platzhalter enthalten,
 // die als Zahlenfelder erscheinen und in die Anfrage eingesetzt werden.
-function queryRow(label, template, { raw = false } = {}) {
-  const row = document.createElement("div");
+function queryRow(label, template, { raw = false, open = false } = {}) {
+  const row = document.createElement("details");
   row.className = "query";
+  row.open = open;
   const params = [...template.matchAll(PARAM_RE)];
   row.innerHTML = `
-    <div class="q-head"><span class="label">${esc(label)}</span><span class="count" title="Treffer auf Scryfall">…</span></div>
+    <summary class="q-head"><span class="label">${esc(label)}</span><span class="count" title="Treffer auf Scryfall">…</span></summary>
     ${params.length ? `<div class="params">${params.map((m, i) => `<label>${PARAM_NAMES[m[1]] || m[1]} <input type="number" min="0" max="20" value="${m[2]}" data-i="${i}"></label>`).join("")}</div>` : ""}
     <code contenteditable="true" spellcheck="false"></code>
     <div class="q-actions">
@@ -390,7 +391,7 @@ function queryRow(label, template, { raw = false } = {}) {
 function edhrecSection(card) {
   const sec = document.createElement("details");
   sec.className = "section edhrec";
-  sec.open = true;
+  sec.open = false;
   const url = `https://edhrec.com/commanders/${slug(card.name)}`;
   sec.innerHTML = `<summary><span class="icon">📊</span>EDHREC: was andere Spieler mit diesem Commander spielen<small>Daten werden geladen …</small></summary><div class="queries"></div>`;
   const small = sec.querySelector("small"), box = sec.querySelector(".queries");
@@ -440,7 +441,7 @@ function comboSection(card) {
   const siteUrl = "https://commanderspellbook.com/search/?q=" + encodeURIComponent(q);
   const sec = document.createElement("details");
   sec.className = "section combos";
-  sec.open = true;
+  sec.open = false;
   sec.innerHTML = `<summary><span class="icon">♾️</span>Combos mit diesem Commander<small>Werden geladen …</small></summary>
     <p class="hint combo-intro">Zum Aufpassen: Combos beeinflussen, in welches Bracket dein Deck gehört. <button class="linklike" data-bracket>Was bedeuten die Brackets?</button></p>
     <div class="combo-list"></div>`;
@@ -527,7 +528,7 @@ function renderBuilder() {
       return f.to(box.querySelector(`[data-f="${f.id}"]`).value);
     }).filter(Boolean);
     out.innerHTML = "";
-    if (state.card) out.appendChild(queryRow("Deine Suche", parts.join(" ") || "t:creature"));
+    if (state.card) out.appendChild(queryRow("Deine Suche", parts.join(" ") || "t:creature", { open: true }));
   };
   box.addEventListener("input", () => { clearTimeout(update.t); update.t = setTimeout(() => { update(); countOne(out.firstChild); }, 400); });
   state.updateBuilder = update;
@@ -610,7 +611,7 @@ loadCreatureTypes().then(() => {
 });
 // ---------- Aktualisieren ----------
 // Bei jeder neuen Version: APP_BUILD hier UND "build" in version.json erhöhen.
-const APP_BUILD = 16;
+const APP_BUILD = 17;
 
 async function hardRefresh() {
   toast("Aktualisiere …");
