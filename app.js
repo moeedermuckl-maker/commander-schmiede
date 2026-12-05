@@ -258,6 +258,7 @@ function render() {
   out.innerHTML = "";
   const syn = state.sections.filter((s) => s.synergy);
   out.appendChild(edhrecSection(card));
+  out.appendChild(comboSection(card));
   if (!syn.length) out.insertAdjacentHTML("beforeend", `<p class="hint">Keine besonderen Synergien im Kartentext erkannt. Hier sind die Grundbausteine für jedes Deck.</p>`);
   const short = esc(card.name.split(",")[0]);
   let group = "";
@@ -407,6 +408,91 @@ async function loadEdhrec(card) {
   } catch { return null; }
 }
 
+// ---------- Combos (Commander Spellbook) ----------
+const CSB = "https://backend.commanderspellbook.com";
+const BRACKET_TAGS = {
+  R: ["Ruthless", "rücksichtslos"], S: ["Spicy", "scharf"], P: ["Powerful", "stark"],
+  O: ["Oddball", "ungewöhnlich"], PA: ["Precon Appropriate", "precon-tauglich"], C: ["Casual", "locker"],
+  E: ["Exhibition", "Exhibition"], B: ["Banned", "enthält gebannte Karte"],
+};
+function comboSection(card) {
+  const name = card.name.split(" // ")[0];
+  const q = `card:"${name}" legal:commander`;
+  const siteUrl = "https://commanderspellbook.com/search/?q=" + encodeURIComponent(q);
+  const sec = document.createElement("details");
+  sec.className = "section combos";
+  sec.open = true;
+  sec.innerHTML = `<summary><span class="icon">♾️</span>Combos mit diesem Commander<small>Werden geladen …</small></summary>
+    <p class="hint combo-intro">Zum Aufpassen: Combos beeinflussen, in welches Bracket dein Deck gehört. <button class="linklike" data-bracket>Was bedeuten die Brackets?</button></p>
+    <div class="combo-list"></div>`;
+  sec.querySelector("[data-bracket]").onclick = () => $("#brackets").showModal();
+  const small = sec.querySelector("summary small"), listEl = sec.querySelector(".combo-list");
+  loadCombos(q).then((combos) => {
+    if (state.card !== card) return;
+    if (!combos) { small.innerHTML = `Konnte nicht geladen werden. <a href="${siteUrl}" target="_blank" rel="noopener">Auf Commander Spellbook ansehen ↗</a>`; return; }
+    if (!combos.length) { small.innerHTML = `Keine bekannten Combos mit diesem Commander. <a href="${siteUrl}" target="_blank" rel="noopener">Commander Spellbook ↗</a>`; return; }
+    const two = combos.filter((c) => c.cards.length === 2).length;
+    small.innerHTML = `${combos.length} Combo${combos.length > 1 ? "s" : ""}${two ? `, davon <b class="danger">${two} mit nur 2 Karten</b>` : ""} · <a href="${siteUrl}" target="_blank" rel="noopener">Alle auf Commander Spellbook ↗</a>`;
+    const show = (n) => {
+      listEl.innerHTML = "";
+      combos.slice(0, n).forEach((c) => listEl.appendChild(comboRow(c)));
+      if (combos.length > n) {
+        const more = document.createElement("button");
+        more.className = "btn"; more.textContent = `Weitere ${combos.length - n} anzeigen`;
+        more.onclick = () => show(combos.length);
+        listEl.appendChild(more);
+      }
+    };
+    show(8);
+  });
+  return sec;
+}
+async function loadCombos(q) {
+  try {
+    const url = `${CSB}/variants/?q=${encodeURIComponent(q)}&limit=100&ordering=-popularity`;
+    const res = await fetch(url, { headers: { Accept: "application/json" } });
+    if (!res.ok) return null;
+    const j = await res.json();
+    return (j.results || []).map((v) => ({
+      id: v.id,
+      cards: (v.uses || []).map((u) => u.card?.name).filter(Boolean),
+      templates: (v.requires || []).map((r) => r.template?.name).filter(Boolean),
+      results: (v.produces || []).map((p) => p.feature?.name).filter(Boolean),
+      prereq: [v.easyPrerequisites, v.notablePrerequisites].filter(Boolean).join("\n"),
+      steps: v.description || "",
+      mana: v.manaNeeded || "",
+      tag: v.bracketTag,
+      popularity: v.popularity,
+    })).sort((a, b) => (a.cards.length + a.templates.length) - (b.cards.length + b.templates.length) || (b.popularity || 0) - (a.popularity || 0));
+  } catch { return null; }
+}
+function comboRow(c) {
+  const el = document.createElement("div");
+  const isTwo = c.cards.length === 2 && !c.templates.length;
+  el.className = "combo" + (isTwo ? " two" : "");
+  const tag = BRACKET_TAGS[c.tag];
+  const sq = "(" + c.cards.map((n) => `!"${n.split(" // ")[0].replace(/"/g, "")}"`).join(" or ") + ")";
+  el.innerHTML = `
+    <div class="combo-head">
+      ${isTwo ? `<span class="badge danger" title="Laut Bracket-Regeln: in Bracket 1–2 nicht erlaubt, in Bracket 3 nicht früh im Spiel">⚠ 2-Karten-Combo</span>` : `<span class="badge">${c.cards.length + c.templates.length} Teile</span>`}
+      ${tag ? `<span class="badge tag-${c.tag}" title="Einstufung von Commander Spellbook">${tag[0]} · ${tag[1]}</span>` : ""}
+      ${c.popularity ? `<span class="pop">${c.popularity.toLocaleString("de-DE")} Decks</span>` : ""}
+    </div>
+    <div class="combo-cards">${c.cards.map(esc).join(" + ")}${c.templates.length ? " + <i>" + c.templates.map(esc).join(" + ") + "</i>" : ""}</div>
+    <div class="combo-result">→ ${c.results.slice(0, 4).map(esc).join(", ")}${c.results.length > 4 ? " …" : ""}</div>
+    <details class="combo-more"><summary>Ablauf &amp; Voraussetzungen</summary>
+      ${c.mana ? `<p><b>Mana:</b> ${esc(c.mana)}</p>` : ""}
+      ${c.prereq ? `<p><b>Voraussetzungen:</b><br>${esc(c.prereq).replace(/\n/g, "<br>")}</p>` : ""}
+      ${c.steps ? `<p><b>Ablauf:</b><br>${esc(c.steps).replace(/\n/g, "<br>")}</p>` : ""}
+      <p class="hint">Texte auf Englisch von Commander Spellbook.</p>
+    </details>
+    <div class="q-actions">
+      <a class="btn primary" href="${scryfallUrl(sq)}" target="_blank" rel="noopener">Karten in Scryfall ↗</a>
+      <a class="btn" href="https://commanderspellbook.com/combo/${encodeURIComponent(c.id)}/" target="_blank" rel="noopener">Commander Spellbook ↗</a>
+    </div>`;
+  return el;
+}
+
 // ---------- Baukasten ----------
 function renderBuilder() {
   const box = $("#builderFields");
@@ -491,6 +577,8 @@ $("#installBtn").onclick = async () => {
 };
 window.addEventListener("appinstalled", () => { $("#installBtn").hidden = true; toast("App installiert"); });
 $("#howtoBtn").onclick = () => $("#howto").showModal();
+document.querySelectorAll("[data-open-brackets]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); $("#brackets").showModal(); }));
+document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
 $("#howto").addEventListener("click", (e) => { if (e.target.id === "howto") e.target.close(); });
 
 // ---------- Start ----------
@@ -503,7 +591,7 @@ loadCreatureTypes().then(() => {
 });
 // ---------- Aktualisieren ----------
 // Bei jeder neuen Version: APP_BUILD hier UND "build" in version.json erhöhen.
-const APP_BUILD = 10;
+const APP_BUILD = 11;
 
 async function hardRefresh() {
   toast("Aktualisiere …");

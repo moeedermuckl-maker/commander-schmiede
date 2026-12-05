@@ -90,7 +90,7 @@
           <option value="name">Name</option>
         </select>
       </label>
-      <label class="check"><input id="nogc" type="checkbox"> Game Changer ausschließen</label>
+      <label class="check"><input id="nogc" type="checkbox"> Game Changer ausschließen <a href="#" data-open-brackets class="info">ⓘ</a></label>
       <label class="check"><input id="lang" type="checkbox"> Nur Karten mit deutscher Ausgabe</label>
     </div>
   </details>
@@ -117,8 +117,32 @@
     <button id="refreshBtn" class="btn">🔄 App aktualisieren (Cache leeren)</button>
     <span class="hint">Die App aktualisiert sich normalerweise selbst. Falls trotzdem etwas alt aussieht oder nicht funktioniert: Dieser Button leert den App-Speicher und lädt die neueste Version. „Zuletzt verwendet“ und deine Filter bleiben erhalten.</span>
   </div>
-  Kartendaten &amp; Bilder: <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>. Inoffizielles Fan-Projekt, nicht mit Wizards of the Coast verbunden.
+  <a href="#" data-open-brackets>Bracket-System erklärt</a> · Kartendaten &amp; Bilder: <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>, Combos: <a href="https://commanderspellbook.com" target="_blank" rel="noopener">Commander Spellbook</a>, Statistiken: <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a>. Inoffizielles Fan-Projekt, nicht mit Wizards of the Coast verbunden.
 </footer>
+<dialog id="brackets" class="info-dialog">
+  <h2>Das Bracket-System</h2>
+  <p>Brackets sind Wizards' Werkzeug für das Gespräch vor dem Spiel: Wie stark ist mein Deck, und was erwartet die Runde? Es gibt fünf Stufen. Entscheidend ist vor allem die <b>Absicht</b> hinter dem Deck, die Regeln unten sind Richtwerte dafür. Die eine Commander-Bannliste gilt in allen Brackets.</p>
+  <table class="bracket-table">
+    <thead><tr><th></th><th>1<br>Exhibition</th><th>2<br>Core</th><th>3<br>Upgraded</th><th>4<br>Optimized</th><th>5<br>cEDH</th></tr></thead>
+    <tbody>
+      <tr><th>Idee</th><td>Thema und Spaß vor Stärke</td><td>Klassisches lockeres Commander</td><td>Getunte Decks, stärker als Precons</td><td>So stark wie möglich, ohne Grenzen</td><td>Kompetitiv, Gewinnen ist das Ziel</td></tr>
+      <tr><th>Spiel entscheidet sich</th><td>ab Zug 9</td><td>ab Zug 8</td><td>ab Zug 6</td><td>ab Zug 4</td><td>jederzeit</td></tr>
+      <tr><th>Game Changer</th><td class="no">keine</td><td class="no">keine</td><td class="mid">bis zu 3</td><td class="yes">beliebig</td><td class="yes">beliebig</td></tr>
+      <tr><th>2-Karten-Combos (unendlich)</th><td class="no">nein</td><td class="no">nein</td><td class="mid">nur spät im Spiel</td><td class="yes">ja</td><td class="yes">ja</td></tr>
+      <tr><th>Massen-Landzerstörung</th><td class="no">nein</td><td class="no">nein</td><td class="no">nein</td><td class="yes">ja</td><td class="yes">ja</td></tr>
+      <tr><th>Extrazüge</th><td class="no">nein</td><td class="mid">wenige, nicht hintereinander</td><td class="mid">wenige, nicht hintereinander</td><td class="yes">ja, auch in Ketten</td><td class="yes">ja, auch in Ketten</td></tr>
+      <tr><th>Tutoren</th><td class="yes" colspan="5">überall erlaubt (Beschränkung seit Oktober 2025 aufgehoben)</td></tr>
+    </tbody>
+  </table>
+  <h3>Gut zu wissen</h3>
+  <ul>
+    <li><b>Game Changer</b> sind Karten, die Partien besonders stark verbiegen. Die Liste umfasst aktuell 53 Karten. In der App kannst du sie unter „Filter &amp; Sortierung“ ausschließen.</li>
+    <li><b>Precons</b> gehören nicht mehr automatisch in Bracket 2.</li>
+    <li>Das System ist offiziell noch in der <b>Beta</b>. Letzte Änderung: 9. Februar 2026 (Farewell und Biorhythm neu auf der Game-Changer-Liste). Seitdem unverändert, Stand 5. Dezember 2026.</li>
+  </ul>
+  <p class="hint">Quellen: <a href="https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-february-9-2026" target="_blank" rel="noopener">Wizards: Brackets-Update Februar 2026</a> · <a href="https://scryfall.com/search?q=is%3Agamechanger" target="_blank" rel="noopener">Alle Game Changer auf Scryfall</a></p>
+  <form method="dialog"><button class="btn primary">Schließen</button></form>
+</dialog>
 <dialog id="changelog">
   <h2>✨ Was ist neu</h2>
   <ul id="changelogList"></ul>

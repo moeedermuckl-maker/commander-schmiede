@@ -1,6 +1,14 @@
 {
-  "build": 10,
+  "build": 11,
   "changes": [
+    {
+      "build": 11,
+      "date": "05.12.2026",
+      "notes": [
+        "Neu: „Combos mit diesem Commander“ von Commander Spellbook, 2-Karten-Combos rot markiert",
+        "Neu: Bracket-System auf Deutsch erklärt (ⓘ bei „Game Changer“, im Combo-Block und unten)"
+      ]
+    },
     {
       "build": 10,
       "date": "05.12.2026",
