@@ -211,8 +211,7 @@ function render() {
         <button class="linklike" id="clear">Anderen Commander wählen</button>
       </p>
     </div>`;
-  showFace(card, card);
-  loadGerman(card);
+  loadFaces(card);
   $("#clear").onclick = () => clearCommander();
   $("#moxfield").onclick = async () => {
     try { await navigator.clipboard.writeText(card.name); toast("Commander-Name kopiert – bei Moxfield ins Commander-Feld einfügen"); } catch { /* ohne Zwischenablage */ }
@@ -264,19 +263,37 @@ function showFace(card, shown) {
   box.querySelector(".type").textContent = type + (de ? ` · englisch: ${card.name}` : "");
   box.querySelector(".oracle").innerHTML = esc(text).replace(/\n/g, "<br>");
 }
-async function loadGerman(card) {
-  let de;
+// Standard-Artwork: normaler Rahmen, kein Borderless/Showcase/Extended Art/Promo.
+// Unter den normalen Drucken gewinnt der älteste (Original-Artwork).
+function isStandard(c) {
+  const fx = c.frame_effects || [];
+  return !c.promo && !c.full_art && !c.textless && !c.oversized && c.border_color !== "borderless"
+    && !fx.some((f) => ["showcase", "extendedart", "inverted", "etched", "fullart"].includes(f))
+    && !["funny", "token", "memorabilia", "promo"].includes(c.set_type)
+    && (c.image_uris || c.card_faces?.[0]?.image_uris);
+}
+async function prints(card, lang) {
   try {
-    const d = await sf("/cards/search", { q: `!"${card.name.split(" // ")[0].replace(/"/g, "")}" lang:de`, unique: "prints", order: "released", dir: "desc" });
-    de = d.data.find((c) => c.image_uris || c.card_faces?.[0]?.image_uris);
-  } catch { return; }
-  if (!de || state.card !== card) return;
+    const d = await sf("/cards/search", { q: `!"${card.name.split(" // ")[0].replace(/"/g, "")}" lang:${lang}`, unique: "prints", order: "released", dir: "asc" });
+    return d.data;
+  } catch { return []; }
+}
+async function loadFaces(card) {
+  const en = await prints(card, "en");
+  if (state.card !== card) return;
+  const enStd = en.find(isStandard) || card;
+  showFace(card, enStd);
+  const de = await prints(card, "de");
+  if (state.card !== card || !de.length) return;
+  const deStd = de.find((c) => isStandard(c) && c.illustration_id && c.illustration_id === enStd.illustration_id)
+    || de.find(isStandard) || de.find((c) => c.image_uris || c.card_faces?.[0]?.image_uris);
+  if (!deStd) return;
   const toggle = $("#commander .lang-toggle");
   toggle.hidden = false;
   const use = (l) => {
     localStorage.setItem("cardLang", l);
     toggle.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.l === l));
-    showFace(card, l === "de" ? de : card);
+    showFace(card, l === "de" ? deStd : enStd);
   };
   toggle.querySelectorAll("button").forEach((b) => (b.onclick = () => use(b.dataset.l)));
   use(localStorage.getItem("cardLang") || "de");
