@@ -4,18 +4,47 @@ const API = "https://api.scryfall.com";
 const $ = (s) => document.querySelector(s);
 const state = { card: null, creatureTypes: [], sections: [] };
 
-// ---------- Scryfall-Zugriff (mit Drosselung, ~8 Anfragen/s) ----------
-let last = 0;
-async function sf(path, params = {}) {
-  const wait = Math.max(0, last + 120 - Date.now());
-  last = Date.now() + wait;
-  if (wait) await new Promise((r) => setTimeout(r, wait));
-  const url = new URL(API + path);
-  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
-  const data = await res.json();
-  if (!res.ok) { const e = new Error(data.details || res.statusText); e.status = res.status; throw e; }
-  return data;
+// ---------- Scryfall-Zugriff ----------
+// Alle Anfragen laufen nacheinander durch eine Warteschlange. Eingaben des Nutzers
+// (Suche, Kartenansicht) haben Vorrang vor den Trefferzahlen. Bei 429 (zu viele
+// Anfragen) oder Netzfehlern wird mit wachsender Pause erneut versucht.
+const queue = { high: [], low: [] };
+let busy = false, nextAt = 0;
+function sf(path, params = {}, { low = false } = {}) {
+  return new Promise((resolve, reject) => {
+    (low ? queue.low : queue.high).push({ path, params, low, resolve, reject });
+    pump();
+  });
+}
+async function pump() {
+  if (busy) return;
+  busy = true;
+  while (queue.high.length || queue.low.length) {
+    const job = queue.high.shift() || queue.low.shift();
+    if (job.cancelled) { job.reject(Object.assign(new Error("abgebrochen"), { cancelled: true })); continue; }
+    try { job.resolve(await request(job)); } catch (e) { job.reject(e); }
+  }
+  busy = false;
+}
+async function request(job) {
+  const url = new URL(API + job.path);
+  Object.entries(job.params).forEach(([k, v]) => url.searchParams.set(k, v));
+  for (let attempt = 0; ; attempt++) {
+    const wait = nextAt - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    nextAt = Date.now() + (job.low ? 300 : 120);
+    let res;
+    try { res = await fetch(url, { headers: { Accept: "application/json" } }); }
+    catch (e) { res = null; }
+    if (!res || res.status === 429 || res.status >= 500) {
+      if (attempt >= 3) { const e = new Error(res ? `Scryfall antwortet nicht (${res.status})` : "Keine Verbindung zu Scryfall"); e.status = res?.status || 0; e.temporary = true; throw e; }
+      nextAt = Date.now() + 1500 * 2 ** attempt;   // Pause, dann erneut
+      continue;
+    }
+    const data = await res.json();
+    if (!res.ok) { const e = new Error(data.details || res.statusText); e.status = res.status; throw e; }
+    return data;
+  }
 }
 
 async function loadCreatureTypes() {
@@ -122,7 +151,7 @@ $("#clearRecent").onclick = () => { saveRecent([]); renderRecent(); };
 
 function clearCommander(focus = true) {
   state.card = null;
-  countRun++;
+  counts(document.createDocumentFragment());
   $("#commander").hidden = true; $("#results").innerHTML = ""; $("#custom").hidden = true; $("#builder").hidden = true;
   if (focus) { input.value = ""; input.focus(); }
   list.hidden = true;
@@ -357,7 +386,7 @@ function edhrecSection(card) {
       const names = list.names.slice(0, 40).map((n) => `!"${n.split(" // ")[0].replace(/"/g, "")}"`);
       box.appendChild(queryRow(`${list.header} (${list.names.length} Karten)`, `(${names.join(" or ")})`));
     }
-    box.querySelectorAll(".query").forEach(countOne);
+    box.querySelectorAll(".query").forEach((row) => observer.observe(row));
   });
   return sec;
 }
@@ -398,26 +427,38 @@ function renderBuilder() {
   state.updateBuilder = update;
 }
 
-// Trefferzahlen nacheinander laden (prüft dabei auch die Syntax).
+// Trefferzahlen: nur für sichtbare Anfragen laden (schont Scryfall), Ergebnisse merken.
+const countCache = new Map();
 let countRun = 0;
-async function counts() {
-  const run = ++countRun;
-  for (const row of document.querySelectorAll(".query")) {
-    if (run !== countRun) return;
-    await countOne(row);
-  }
+const observer = new IntersectionObserver((entries) => {
+  for (const en of entries) if (en.isIntersecting) { observer.unobserve(en.target); countOne(en.target); }
+}, { rootMargin: "200px" });
+function counts(root = document) {
+  countRun++;
+  for (const q of [...queue.low]) q.cancelled = true;
+  root.querySelectorAll(".query").forEach((row) => { observer.unobserve(row); observer.observe(row); });
 }
 async function countOne(row) {
+  if (!row) return;
   const el = row.querySelector(".count"), q = row.querySelector("code").textContent.trim();
+  const show = (r) => {
+    el.className = "count"; el.title = ""; el.onclick = null;
+    if (r.n != null) { el.textContent = r.n.toLocaleString("de-DE") + " Karten"; if (!r.n) el.classList.add("zero"); if (r.warn) { el.classList.add("warn"); el.title = r.warn; } }
+    else if (r.temporary) { el.textContent = "↻ erneut laden"; el.classList.add("warn"); el.title = r.err; el.onclick = () => countOne(row); }
+    else { el.textContent = "⚠ Syntaxfehler"; el.classList.add("warn"); el.title = r.err; }
+  };
+  if (countCache.has(q)) return show(countCache.get(q));
   el.className = "count"; el.textContent = "…";
+  let r;
   try {
-    const d = await sf("/cards/search", { q, unique: "cards" });
-    el.textContent = d.total_cards.toLocaleString("de-DE") + " Karten";
-    if (d.warnings?.length) { el.classList.add("warn"); el.title = d.warnings.join("\n"); }
+    const d = await sf("/cards/search", { q, unique: "cards" }, { low: true });
+    r = { n: d.total_cards, warn: d.warnings?.join("\n") };
   } catch (e) {
-    if (e.status === 404) { el.textContent = "0 Karten"; el.classList.add("zero"); }
-    else { el.textContent = "⚠ Fehler"; el.classList.add("warn"); el.title = e.message; }
+    if (e.cancelled) { el.textContent = ""; return; }
+    r = e.status === 404 ? { n: 0 } : { err: e.message, temporary: !!e.temporary };
   }
+  if (!r.temporary) countCache.set(q, r);
+  if (row.querySelector("code").textContent.trim() === q) show(r);
 }
 
 $("#customOpen").onclick = () => window.open(scryfallUrl($("#customQ").value.trim()), "_blank", "noopener");

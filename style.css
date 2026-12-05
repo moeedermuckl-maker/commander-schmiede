@@ -82,3 +82,4 @@ footer{max-width:900px;margin:auto;padding:16px;color:var(--muted);font-size:.8r
 .lang-toggle{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-bottom:8px}
 .lang-toggle button{background:none;border:0;color:var(--muted);padding:4px 12px;font:inherit;font-size:.8rem;cursor:pointer}
 .lang-toggle button.on{background:var(--accent);color:#1b1622;font-weight:600}
+.count.warn[onclick],.count.warn{cursor:pointer}
