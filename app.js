@@ -1,4 +1,4 @@
-import { STAPLES, SYNERGIES, keywordSection, tribalSection, specificSections, BUILDER_FIELDS } from "./rules.js?v=15";
+import { STAPLES, SYNERGIES, keywordSection, tribalSection, specificSections, BUILDER_FIELDS } from "./rules.js?v=16";
 
 const API = "https://api.scryfall.com";
 const $ = (s) => document.querySelector(s);
@@ -610,7 +610,7 @@ loadCreatureTypes().then(() => {
 });
 // ---------- Aktualisieren ----------
 // Bei jeder neuen Version: APP_BUILD hier UND "build" in version.json erhöhen.
-const APP_BUILD = 15;
+const APP_BUILD = 16;
 
 async function hardRefresh() {
   toast("Aktualisiere …");

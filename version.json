@@ -1,6 +1,13 @@
 {
-  "build": 15,
+  "build": 16,
   "changes": [
+    {
+      "build": 16,
+      "date": "05.12.2026",
+      "notes": [
+        "Zahlenfelder in den Anfragen schmaler und bündig untereinander"
+      ]
+    },
     {
       "build": 15,
       "date": "05.12.2026",

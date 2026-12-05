@@ -1,6 +1,6 @@
 // App-Shell offline verfügbar machen. Scryfall-Daten kommen immer frisch aus dem Netz.
-const CACHE = "schmiede-v15";
-const SHELL = ["./", "index.html", "style.css?v=15", "app.js?v=15", "rules.js?v=15", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
+const CACHE = "schmiede-v16";
+const SHELL = ["./", "index.html", "style.css?v=16", "app.js?v=16", "rules.js?v=16", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
