@@ -1,3 +1,4 @@
+[hidden]{display:none!important}
 :root{--bg:#1b1622;--panel:#262030;--panel2:#2f2840;--text:#ece8f2;--muted:#a79fb6;--accent:#e0873a;--accent2:#f2a65a;--line:#3b3350;--ok:#7bc47f;--warn:#e6b84c;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);line-height:1.45}
@@ -95,8 +96,9 @@ footer{max-width:900px;margin:auto;padding:16px;color:var(--muted);font-size:.8r
 #howto ol,#howto ul{padding-left:22px}
 #howto li{margin:4px 0}
 #howto form{text-align:right;margin-top:12px}
-.update-box{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.update-box .hint{flex:1;min-width:220px}
+.update-box{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.update-box .hint{display:block;max-width:560px;line-height:1.5}
+footer{margin-top:24px}
 #updateBanner{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:20;background:var(--panel2);border:1px solid var(--accent);border-radius:12px;padding:8px 10px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px #0009}
 #updateBanner[hidden]{display:none}
 #changelog{max-width:520px;width:calc(100% - 24px);background:var(--panel);color:var(--text);border:1px solid var(--accent);border-radius:14px;padding:18px 22px}

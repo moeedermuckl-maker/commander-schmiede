@@ -503,7 +503,7 @@ loadCreatureTypes().then(() => {
 });
 // ---------- Aktualisieren ----------
 // Bei jeder neuen Version: APP_BUILD hier UND "build" in version.json erhöhen.
-const APP_BUILD = 9;
+const APP_BUILD = 10;
 
 async function hardRefresh() {
   toast("Aktualisiere …");
