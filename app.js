@@ -501,4 +501,29 @@ loadCreatureTypes().then(() => {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h) fuzzy(h);
 });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+// ---------- Aktualisieren ----------
+async function hardRefresh() {
+  toast("Aktualisiere …");
+  try {
+    if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k);
+    if ("serviceWorker" in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+  } catch { /* trotzdem neu laden */ }
+  localStorage.removeItem("creatureTypes");   // wird neu geladen; Verlauf & Filter bleiben
+  location.replace(location.pathname + "?v=" + Date.now() + location.hash);
+}
+$("#refreshBtn").onclick = hardRefresh;
+$("#updateNow").onclick = hardRefresh;
+if (location.search.includes("v=")) history.replaceState(null, "", location.pathname + location.hash);
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").then((reg) => {
+    reg.update();
+    reg.addEventListener("updatefound", () => {
+      const nw = reg.installing;
+      nw?.addEventListener("statechange", () => {
+        // Neue Version installiert, während schon eine alte lief -> Hinweis zeigen
+        if (nw.state === "installed" && navigator.serviceWorker.controller) $("#updateBanner").hidden = false;
+      });
+    });
+  });
+}
