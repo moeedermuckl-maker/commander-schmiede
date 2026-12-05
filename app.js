@@ -100,7 +100,7 @@ async function suggest(q) {
   list.innerHTML = results.length ? "" : `<li class="empty">Kein Commander gefunden</li>`;
   for (const c of results) {
     const li = document.createElement("li");
-    li.innerHTML = `<img src="${artCrop(c)}" alt="" loading="lazy"><span><b>${esc(c.printed_name && c.lang !== "en" ? `${c.printed_name} (${c.name})` : c.name)}</b><small>${esc(c.type_line)}</small></span>${pips(c.color_identity)}`;
+    li.innerHTML = `<img src="${artCrop(c)}" alt="" loading="lazy"><span><b>${esc(c.printed_name && c.lang !== "en" ? `${c.printed_name} (${c.name})` : c.name)}</b><small>${esc(c.lang !== "en" && c.printed_type_line ? c.printed_type_line : c.type_line)}</small></span>${pips(c.color_identity)}`;
     li.onclick = () => pick(c);
     list.appendChild(li);
   }
@@ -116,6 +116,7 @@ async function fuzzy(name) {
 async function pick(card) {
   list.hidden = true;
   if (card.lang && card.lang !== "en") {
+    localStorage.setItem("cardLang", "de");   // per deutschem Namen gesucht -> deutsch anzeigen
     try { card = await sf("/cards/named", { exact: card.name }); } catch { /* deutsche Daten reichen */ }
   }
   input.value = card.name;

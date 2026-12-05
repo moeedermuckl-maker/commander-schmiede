@@ -13,7 +13,9 @@ main{max-width:900px;margin:auto;padding:8px 16px 40px}
 #suggestions{position:absolute;z-index:10;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:var(--panel2);border:1px solid var(--line);border-radius:12px;max-height:60vh;overflow:auto;box-shadow:0 10px 30px #0008}
 #suggestions li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer}
 #suggestions li.active,#suggestions li:hover{background:var(--line)}
-#suggestions li img{width:56px;height:41px;object-fit:cover;border-radius:4px}
+#suggestions li > img{width:56px;height:41px;object-fit:cover;border-radius:4px}
+#suggestions .pips img{width:18px;height:18px}
+#suggestions .pips{flex:none}
 #suggestions li span{flex:1;display:flex;flex-direction:column}
 #suggestions li small{color:var(--muted)}
 #suggestions li.empty{color:var(--muted);cursor:default}
