@@ -1,4 +1,4 @@
-import { STAPLES, SYNERGIES, keywordSection, tribalSection, specificSections, BUILDER_FIELDS } from "./rules.js";
+import { STAPLES, SYNERGIES, keywordSection, tribalSection, specificSections, BUILDER_FIELDS } from "./rules.js?v=12";
 
 const API = "https://api.scryfall.com";
 const $ = (s) => document.querySelector(s);
@@ -591,7 +591,7 @@ loadCreatureTypes().then(() => {
 });
 // ---------- Aktualisieren ----------
 // Bei jeder neuen Version: APP_BUILD hier UND "build" in version.json erhöhen.
-const APP_BUILD = 11;
+const APP_BUILD = 12;
 
 async function hardRefresh() {
   toast("Aktualisiere …");
@@ -601,7 +601,7 @@ async function hardRefresh() {
   } catch { /* trotzdem neu laden */ }
   localStorage.removeItem("creatureTypes");   // wird neu geladen; Verlauf & Filter bleiben
   // Browser-Cache der App-Dateien gezielt erneuern
-  await Promise.all(["./", "index.html", "app.js", "rules.js", "style.css", "manifest.webmanifest"]
+  await Promise.all(["./", "index.html", "app.js", "rules.js", "style.css", "manifest.webmanifest", "sw.js"]
     .map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
   location.replace(location.pathname + "?v=" + Date.now() + location.hash);
 }
@@ -633,8 +633,10 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(checkForUpdate, 30 * 60 * 1000);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").then((reg) => {
+  // updateViaCache "none": sw.js nie aus dem Browser-Cache
+  navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then((reg) => {
     reg.update();
+    setInterval(() => reg.update(), 30 * 60 * 1000);
     reg.addEventListener("updatefound", () => {
       const nw = reg.installing;
       nw?.addEventListener("statechange", () => {

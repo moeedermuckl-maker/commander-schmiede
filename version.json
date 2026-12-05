@@ -1,6 +1,14 @@
 {
-  "build": 11,
+  "build": 12,
   "changes": [
+    {
+      "build": 12,
+      "date": "05.12.2026",
+      "notes": [
+        "Link zur offiziellen Banliste (unten und in der Bracket-Erklärung)",
+        "Automatische Updates greifen zuverlässiger, auch in der installierten App"
+      ]
+    },
     {
       "build": 11,
       "date": "05.12.2026",
