@@ -97,18 +97,6 @@ export const SYNERGIES = [
     ],
   },
   {
-    id: "lethal",
-    title: "Tödlicher Schaden nach Stärke",
-    icon: "🦖",
-    test: (c) => /rather than (its|their) toughness|lethal damage/.test(c.text),
-    queries: [
-      { label: "Glaskanonen (hohe Stärke, niedrige Widerstandskraft)", q: "t:creature pow>=4 tou<=2" },
-      { label: "Kreaturen mit Stärke > Widerstandskraft", q: "t:creature pow>tou pow>=4" },
-      { label: "Kampf-Effekte (Fight)", q: "o:/fights? (another|target|up to one)/" },
-      { label: "Schaden an allen Kreaturen", q: "o:/damage to each (other )?creature/" },
-    ],
-  },
-  {
     id: "toughness",
     title: "Widerstandskraft zählt",
     icon: "🧱",
@@ -354,3 +342,98 @@ export function tribalSection(card, creatureTypes, rawText) {
 }
 
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+// ---------- Commander-spezifische Analyse ----------
+// Liest, was der Commander anderen Kreaturen GIBT oder VERLANGT, und sucht Karten,
+// die genau davon profitieren. Werte in {{name:standard}} sind in der App einstellbar.
+export function specificSections(card, ctx) {
+  const t = ctx.text, out = [];
+  const add = (title, icon, reason, queries) => out.push({ id: "spec-" + out.length, title, icon, reason, queries, specific: true });
+
+  // Gibt anderen Kreaturen Eile -> Angriffs- und Kampfschaden-Trigger lohnen sich sofort.
+  if (/(gains?|have|has) [^.]*haste/.test(t)) {
+    add("Profitiert von Eile", "💨", "Dein Commander gibt anderen Kreaturen Eile: Angriffs- und Kampfschaden-Auslöser greifen sofort.", [
+      { label: "Kreaturen mit Angriffs-Auslöser", q: "t:creature o:/whenever [^.]*attacks/" },
+      { label: "Kreaturen mit Kampfschaden-Auslöser", q: "t:creature o:/deals combat damage to (a player|an opponent)/" },
+      { label: "Teure Kreaturen ohne eigene Eile", q: "t:creature cmc>={{mv:5}} -kw:haste" },
+      { label: "„Wenn sie ins Spiel kommt, greift an“-Wert (ETB+Angriff)", q: "t:creature o:/whenever [^.]*enters or attacks/" },
+    ]);
+  }
+
+  // Legt +1/+1-Marken auf andere Kreaturen.
+  if (/(put|puts) [^.]*\+1\/\+1 counters? on (another|target|each other|each creature)/.test(t)) {
+    add("Marken-Empfänger", "🎯", "Dein Commander verteilt +1/+1-Marken: Kreaturen, die Marken belohnen oder weitergeben, holen am meisten heraus.", [
+      { label: "Belohnung, wenn Marken gelegt werden", q: "o:/whenever one or more \\+1\\/\\+1 counters? (are|is) put on/" },
+      { label: "Kreaturen „mit einer +1/+1-Marke“", q: "t:creature o:/with (a|one or more) \\+1\\/\\+1 counters? on/" },
+      { label: "Marken verschieben / weitergeben", q: "o:/(move|moves) [^.]*counters?/" },
+      { label: "Trample oder Ausweichen für die gestärkte Kreatur", q: "(t:instant or t:aura or t:equipment) o:/(gains?|has|have) (trample|flying|menace|can't be blocked)/" },
+    ]);
+  }
+
+  // Effekte, die von der eigenen Stärke des Commanders abhängen.
+  if (/where x is cardname's power|equal to cardname's power|cardname's power/.test(t)) {
+    add("Stärke des Commanders pushen", "📈", "Ein Effekt hängt von der Stärke deines Commanders ab: Je stärker er ist, desto größer der Effekt.", [
+      { label: "Ausrüstung mit hohem Stärkebonus", q: "t:equipment o:/equipped creature gets \\+[3-9]/" },
+      { label: "Auren mit Stärkebonus", q: "t:aura o:/enchanted creature gets \\+[3-9]/" },
+      { label: "Stärke verdoppeln", q: "o:/double (target creature's|its|that creature's) power/" },
+      { label: "Dauerhafte Marken auf den Commander", q: "o:/put (a|two|three|x) \\+1\\/\\+1 counters? on target creature/ (t:instant or t:sorcery)" },
+    ]);
+  }
+
+  // Zilortha-Stil: tödlicher Schaden nach Stärke -> Stärke > Widerstand ist ein Vorteil.
+  if (/rather than (its|their) toughness/.test(t)) {
+    add("Stärke größer als Widerstandskraft", "⚖️", "Tödlicher Schaden richtet sich nach der Stärke: Kreaturen mit Stärke > Widerstandskraft halten so viel mehr aus.", [
+      { label: "Stärke > Widerstandskraft", q: "t:creature pow>tou" },
+      { label: "Deutlich stärker als widerstandsfähig", q: "t:creature pow>={{pow:5}} tou<={{tou:2}}" },
+      { label: "Stärke/Widerstand = * (variabel)", q: "t:creature o:/power (and toughness )?(is|are each) equal to/" },
+      { label: "Pump mit Widerstands-Abzug (+X/-X)", q: "o:/gets? \\+\\d+\\/-\\d+/" },
+      { label: "Kreaturen mit -1/-1-Nachteil", q: "t:creature o:/(gets?|enters with) [^.]*-1\\/-1/" },
+      { label: "Kampf- und Beiß-Effekte", q: "o:/(fights?|deals damage equal to its power to)/ (t:instant or t:sorcery)" },
+    ]);
+  }
+
+  // Gibt anderen Kreaturen Ausweichfähigkeiten -> Kampfschaden-Trigger.
+  if (/creatures you control (have|gain|get [^.]*and gain) [^.]*(flying|trample|menace|can't be blocked|shadow|fear|intimidate)/.test(t) || /target creature [^.]*can't be blocked/.test(t)) {
+    add("Kampfschaden lohnt sich", "🗡️", "Dein Commander macht Kreaturen schwer blockbar: Kampfschaden-Auslöser treffen zuverlässig.", [
+      { label: "Kampfschaden-Auslöser", q: "t:creature o:/deals combat damage to (a player|an opponent)/" },
+      { label: "Auslöser für das ganze Team", q: "o:/whenever (a|one or more) creatures? you control deals? combat damage to a player/" },
+    ]);
+  }
+
+  // Zahlen aus dem Kartentext: "power 4 or greater", "mana value 5 or greater", "toughness ..."
+  const num = (re) => { const m = t.match(re); return m ? m[1] : null; };
+  const p = num(/power (\d+) or greater/), tg = num(/toughness (\d+) or greater/), mv = num(/mana value (\d+) or greater/), pl = num(/power (\d+) or less/);
+  const nq = [];
+  if (p) nq.push({ label: `Kreaturen mit Stärke ≥ ${p}`, q: `t:creature pow>={{pow:${p}}}` });
+  if (pl) nq.push({ label: `Kreaturen mit Stärke ≤ ${pl}`, q: `t:creature pow<={{pow:${pl}}}` });
+  if (tg) nq.push({ label: `Kreaturen mit Widerstandskraft ≥ ${tg}`, q: `t:creature tou>={{tou:${tg}}}` });
+  if (mv) nq.push({ label: `Karten mit Manawert ≥ ${mv}`, q: `cmc>={{mv:${mv}}} -t:land` });
+  if (nq.length) add("Schwellenwerte aus dem Kartentext", "🔢", "Dein Commander nennt konkrete Werte. Du kannst sie unten anpassen.", nq);
+
+  // Partner mit einer bestimmten Karte.
+  const pw = (ctx.raw.match(/Partner with ([^\n(]+)/) || [])[1];
+  if (pw) add("Partner", "🤝", "Dein Commander hat einen festen Partner.", [{ label: pw.trim(), q: `!"${pw.trim()}"` }]);
+
+  // Wenn der Commander selbst angreifen will.
+  if (/whenever cardname attacks|whenever cardname deals combat damage/.test(t)) {
+    add("Commander soll angreifen", "🏹", "Dein Commander hat einen Angriffs- oder Kampfschaden-Auslöser.", [
+      { label: "Ausweichfähigkeit für den Commander", q: "(t:equipment or t:aura) o:/(flying|trample|menace|can't be blocked|shadow)/" },
+      { label: "Zusätzliche Kampfphasen", q: "o:\"additional combat phase\"" },
+      { label: "Schutz vor Removal", q: "(t:equipment or t:aura or t:instant) o:/(hexproof|indestructible|protection from|shroud)/" },
+    ]);
+  }
+  return out;
+}
+
+// ---------- Baukasten (eigene Werte) ----------
+export const BUILDER_FIELDS = [
+  { id: "type", label: "Kartentyp", kind: "select", options: ["", "creature", "instant", "sorcery", "artifact", "enchantment", "planeswalker", "land", "equipment", "aura"], to: (v) => v && `t:${v}` },
+  { id: "sub", label: "Kreaturentyp / Untertyp", kind: "text", placeholder: "z. B. dinosaur", to: (v) => v && `t:${v.trim().toLowerCase()}` },
+  { id: "pow", label: "Stärke", kind: "cmp", to: (op, v) => v !== "" && `pow${op}${v}` },
+  { id: "tou", label: "Widerstandskraft", kind: "cmp", to: (op, v) => v !== "" && `tou${op}${v}` },
+  { id: "pt", label: "Stärke vs. Widerstandskraft", kind: "select", options: ["", "pow>tou", "pow<tou", "pow=tou"], to: (v) => v },
+  { id: "cmc", label: "Manawert", kind: "cmp", to: (op, v) => v !== "" && `cmc${op}${v}` },
+  { id: "kw", label: "Schlüsselwort", kind: "text", placeholder: "z. B. trample", to: (v) => v && `kw:"${v.trim()}"` },
+  { id: "o", label: "Text enthält", kind: "text", placeholder: "z. B. whenever attacks", to: (v) => v && `o:"${v.trim().replace(/"/g, "")}"` },
+  { id: "tag", label: "Funktion (Scryfall-Tag)", kind: "select", options: ["", "ramp", "card-advantage", "removal", "mill-self", "pp-counters-matter"], to: (v) => v && `otag:${v}` },
+];

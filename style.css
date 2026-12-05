@@ -62,3 +62,15 @@ h3.group{margin:26px 0 8px;font-size:1.05rem;color:var(--accent2);border-bottom:
 footer{max-width:900px;margin:auto;padding:16px;color:var(--muted);font-size:.8rem}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:#1b1622;padding:8px 16px;border-radius:999px;font-weight:600}
 @media (max-width:600px){.commander{flex-direction:column}.card-img{max-width:70%;width:260px;align-self:center}header h1{font-size:1.3rem}}
+.params{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0 0;font-size:.85rem;color:var(--muted)}
+.params label{display:flex;align-items:center;gap:6px}
+.params input{width:64px;padding:4px 6px;border-radius:6px;border:1px solid var(--accent);background:var(--panel2);color:var(--text);font:inherit}
+.builder{background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:8px 14px;margin:10px 0}
+.builder summary{cursor:pointer;font-weight:600}
+.builder .opt-grid input[type=text]{padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.cmp{display:flex;gap:6px}.cmp select{width:64px}.cmp input{flex:1;min-width:0}
+#builderOut{margin-top:8px}
+.themes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem;color:var(--muted)}
+.themes .chip{padding:4px 12px;text-decoration:none}
+.themes .chip small{color:var(--muted);margin-left:4px}
+.section.edhrec{border-color:#5a4a80}

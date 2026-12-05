@@ -1,4 +1,4 @@
-import { STAPLES, SYNERGIES, keywordSection, tribalSection } from "./rules.js";
+import { STAPLES, SYNERGIES, keywordSection, tribalSection, specificSections, BUILDER_FIELDS } from "./rules.js";
 
 const API = "https://api.scryfall.com";
 const $ = (s) => document.querySelector(s);
@@ -130,7 +130,8 @@ function buildSections(card) {
   const synergy = SYNERGIES.filter((s) => s.test(ctx)).map((s) => ({ ...s, queries: filterQ(s.queries), synergy: true }));
   const extra = [keywordSection(card), tribalSection(card, state.creatureTypes, ctx.raw)].filter(Boolean).map((s) => ({ ...s, synergy: true }));
   const staples = STAPLES.map((s) => ({ ...s, queries: filterQ(s.queries) })).filter((s) => s.queries.length);
-  return [...synergy, ...extra, ...staples];
+  const specific = specificSections(card, ctx);
+  return [...specific, ...synergy, ...extra, ...staples];
 }
 
 // ---------- Optionen ----------
@@ -142,7 +143,7 @@ function opts() {
     lang: $("#lang").checked,
   };
 }
-["#budget", "#nogc", "#order", "#lang"].forEach((s) => $(s).addEventListener("change", () => { saveOpts(); if (state.card) render(); }));
+["#budget", "#nogc", "#order", "#lang"].forEach((s) => $(s).addEventListener("change", () => { saveOpts(); if (state.card) { document.querySelectorAll(".query").forEach((r) => r.fill && r.fill()); counts(); } }));
 function saveOpts() { localStorage.setItem("opts", JSON.stringify(opts())); }
 function loadOpts() {
   const o = JSON.parse(localStorage.getItem("opts") || "{}");
@@ -185,49 +186,137 @@ function render() {
         <button class="linklike" id="clear">Anderen Commander wählen</button>
       </p>
     </div>`;
-  $("#clear").onclick = () => { state.card = null; $("#commander").hidden = true; $("#results").innerHTML = ""; $("#custom").hidden = true; input.value = ""; input.focus(); history.replaceState(null, "", location.pathname); renderRecent(); };
+  $("#clear").onclick = () => { state.card = null; $("#commander").hidden = true; $("#results").innerHTML = ""; $("#custom").hidden = true; $("#builder").hidden = true; input.value = ""; input.focus(); history.replaceState(null, "", location.pathname); renderRecent(); };
 
   $("#custom").hidden = false;
   $("#customQ").value = fullQuery("");
+  $("#builder").hidden = false;
+  state.updateBuilder();
   state.sections = buildSections(card);
 
   const out = $("#results");
   out.innerHTML = "";
   const syn = state.sections.filter((s) => s.synergy);
+  out.appendChild(edhrecSection(card));
   if (!syn.length) out.insertAdjacentHTML("beforeend", `<p class="hint">Keine besonderen Synergien im Kartentext erkannt. Hier sind die Grundbausteine für jedes Deck.</p>`);
-  let headed = { syn: false, staple: false };
+  const short = esc(card.name.split(",")[0]);
+  let group = "";
   for (const s of state.sections) {
-    if (s.synergy && !headed.syn) { out.insertAdjacentHTML("beforeend", `<h3 class="group">Synergien mit ${esc(card.name.split(",")[0])}</h3>`); headed.syn = true; }
-    if (!s.synergy && !headed.staple) { out.insertAdjacentHTML("beforeend", `<h3 class="group">Grundbausteine</h3>`); headed.staple = true; }
+    const g = s.specific ? "spec" : s.synergy ? "syn" : "staple";
+    if (g !== group) {
+      group = g;
+      const title = { spec: `Speziell für ${short}`, syn: `Weitere Synergien mit ${short}`, staple: "Grundbausteine" }[g];
+      out.insertAdjacentHTML("beforeend", `<h3 class="group">${title}</h3>`);
+    }
     const sec = document.createElement("details");
     sec.className = "section";
     sec.open = true;
     sec.innerHTML = `<summary><span class="icon">${s.icon}</span>${esc(s.title)}${s.reason ? `<small>${esc(s.reason)}</small>` : ""}</summary><div class="queries"></div>`;
     const box = sec.querySelector(".queries");
-    for (const q of s.queries) box.appendChild(queryRow(q.label, fullQuery(q.q)));
+    for (const q of s.queries) box.appendChild(queryRow(q.label, q.q));
     out.appendChild(sec);
   }
   counts();
   window.scrollTo({ top: $("#commander").offsetTop - 10, behavior: "smooth" });
 }
 
-function queryRow(label, q) {
+const PARAM_NAMES = { pow: "Stärke", tou: "Widerstandskraft", mv: "Manawert", n: "Anzahl" };
+const PARAM_RE = /\{\{(\w+):(\d+)\}\}/g;
+
+// Zeile für eine Anfrage. template darf {{name:standard}}-Platzhalter enthalten,
+// die als Zahlenfelder erscheinen und in die Anfrage eingesetzt werden.
+function queryRow(label, template, { raw = false } = {}) {
   const row = document.createElement("div");
   row.className = "query";
+  const params = [...template.matchAll(PARAM_RE)];
   row.innerHTML = `
     <div class="q-head"><span class="label">${esc(label)}</span><span class="count" title="Treffer auf Scryfall">…</span></div>
-    <code contenteditable="true" spellcheck="false">${esc(q)}</code>
+    ${params.length ? `<div class="params">${params.map((m, i) => `<label>${PARAM_NAMES[m[1]] || m[1]} <input type="number" min="0" max="20" value="${m[2]}" data-i="${i}"></label>`).join("")}</div>` : ""}
+    <code contenteditable="true" spellcheck="false"></code>
     <div class="q-actions">
       <a class="btn primary" target="_blank" rel="noopener">In Scryfall öffnen ↗</a>
       <button class="btn copy">Kopieren</button>
     </div>`;
   const code = row.querySelector("code"), a = row.querySelector("a");
+  const inputs = [...row.querySelectorAll(".params input")];
   const sync = () => (a.href = scryfallUrl(code.textContent.trim()));
-  sync();
+  const fill = () => {
+    let i = 0;
+    const part = template.replace(PARAM_RE, () => inputs[i++].value || "0");
+    code.textContent = raw ? part : fullQuery(part);
+    sync();
+  };
+  fill();
+  row.fill = fill;
+  inputs.forEach((inp) => inp.addEventListener("change", () => { fill(); countOne(row); }));
   code.addEventListener("input", sync);
   code.addEventListener("blur", () => countOne(row));
   row.querySelector(".copy").onclick = async () => { await navigator.clipboard.writeText(code.textContent.trim()); toast("Kopiert"); };
   return row;
+}
+
+// ---------- EDHREC ----------
+// Lädt Themen und Top-Synergiekarten von EDHREC. Klappt das nicht (z. B. offline),
+// bleibt ein Link zur EDHREC-Seite.
+function edhrecSection(card) {
+  const sec = document.createElement("details");
+  sec.className = "section edhrec";
+  sec.open = true;
+  const url = `https://edhrec.com/commanders/${slug(card.name)}`;
+  sec.innerHTML = `<summary><span class="icon">📊</span>EDHREC: was andere Spieler mit diesem Commander spielen<small>Daten werden geladen …</small></summary><div class="queries"></div>`;
+  const small = sec.querySelector("small"), box = sec.querySelector(".queries");
+  loadEdhrec(card).then((d) => {
+    if (!d) { small.innerHTML = `Keine EDHREC-Daten abrufbar. <a href="${url}" target="_blank" rel="noopener">Direkt auf EDHREC ansehen ↗</a>`; return; }
+    small.innerHTML = `${d.decks ? d.decks.toLocaleString("de-DE") + " Decks · " : ""}<a href="${url}" target="_blank" rel="noopener">Auf EDHREC ansehen ↗</a>`;
+    if (d.themes.length) {
+      const t = document.createElement("div");
+      t.className = "themes";
+      t.innerHTML = `<span>Beliebte Themen:</span>` + d.themes.map((th) => `<a class="chip" href="${url}/${th.slug}" target="_blank" rel="noopener">${esc(th.value)}${th.count ? ` <small>${th.count}</small>` : ""}</a>`).join("");
+      box.appendChild(t);
+    }
+    for (const list of d.lists) {
+      const names = list.names.slice(0, 40).map((n) => `!"${n.split(" // ")[0].replace(/"/g, "")}"`);
+      box.appendChild(queryRow(`${list.header} (${list.names.length} Karten)`, `(${names.join(" or ")})`));
+    }
+    box.querySelectorAll(".query").forEach(countOne);
+  });
+  return sec;
+}
+
+async function loadEdhrec(card) {
+  try {
+    const res = await fetch(`https://json.edhrec.com/pages/commanders/${slug(card.name)}.json`);
+    if (!res.ok) return null;
+    const j = await res.json();
+    const lists = (j.container?.json_dict?.cardlists || [])
+      .filter((l) => Array.isArray(l.cardviews) && l.cardviews.length)
+      .map((l) => ({ header: l.header || l.tag, tag: l.tag, names: l.cardviews.map((c) => c.name).filter(Boolean) }))
+      .filter((l) => !/^(lands|utility ?lands|basic)/i.test(l.header));
+    const themes = (j.panels?.taglinks || []).slice(0, 12).map((t) => ({ value: t.value, slug: t.slug, count: t.count }));
+    const decks = j.num_decks_avg || j.container?.json_dict?.card?.num_decks || null;
+    return lists.length || themes.length ? { lists, themes, decks } : null;
+  } catch { return null; }
+}
+
+// ---------- Baukasten ----------
+function renderBuilder() {
+  const box = $("#builderFields");
+  box.innerHTML = BUILDER_FIELDS.map((f) => {
+    if (f.kind === "select") return `<label>${f.label}<select data-f="${f.id}">${f.options.map((o) => `<option value="${o}">${o || "egal"}</option>`).join("")}</select></label>`;
+    if (f.kind === "cmp") return `<label>${f.label}<span class="cmp"><select data-f="${f.id}" data-op><option>&gt;=</option><option>&lt;=</option><option>=</option><option>&gt;</option><option>&lt;</option></select><input type="number" min="0" data-f="${f.id}" placeholder="egal"></span></label>`;
+    return `<label>${f.label}<input type="text" data-f="${f.id}" placeholder="${f.placeholder || ""}"></label>`;
+  }).join("");
+  const out = $("#builderOut");
+  const update = () => {
+    const parts = BUILDER_FIELDS.map((f) => {
+      if (f.kind === "cmp") return f.to(box.querySelector(`select[data-f="${f.id}"]`).value, box.querySelector(`input[data-f="${f.id}"]`).value);
+      return f.to(box.querySelector(`[data-f="${f.id}"]`).value);
+    }).filter(Boolean);
+    out.innerHTML = "";
+    if (state.card) out.appendChild(queryRow("Deine Suche", parts.join(" ") || "t:creature"));
+  };
+  box.addEventListener("input", () => { clearTimeout(update.t); update.t = setTimeout(() => { update(); countOne(out.firstChild); }, 400); });
+  state.updateBuilder = update;
 }
 
 // Trefferzahlen nacheinander laden (prüft dabei auch die Syntax).
@@ -270,6 +359,7 @@ function toast(msg) {
 
 // ---------- Start ----------
 loadOpts();
+renderBuilder();
 renderRecent();
 loadCreatureTypes().then(() => {
   const h = decodeURIComponent(location.hash.slice(1));
